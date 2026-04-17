@@ -15,9 +15,8 @@ import (
 
 	"github.com/astronomer/astro-cli/airflow"
 	"github.com/astronomer/astro-cli/airflow/mocks"
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/cloud/deployment"
 	"github.com/astronomer/astro-cli/config"
 	"github.com/astronomer/astro-cli/pkg/fileutil"
@@ -32,8 +31,8 @@ var (
 	dagsUploadTestURL          = "test-url"
 	deploymentID               = "test-deployment-id"
 	tarballVersion             = "test-version"
-	hybridType                 = astroplatformcore.DeploymentTypeHYBRID
-	mockCoreDeploymentResponse = []astroplatformcore.Deployment{
+	hybridType                 = astrov1.DeploymentTypeHYBRID
+	mockCoreDeploymentResponse = []astrov1.Deployment{
 		{
 			Id:     deploymentID,
 			Name:   "test-deployment",
@@ -41,7 +40,7 @@ var (
 			Type:   &hybridType,
 		},
 	}
-	mockCoreDeploymentResponseCICD = []astroplatformcore.Deployment{
+	mockCoreDeploymentResponseCICD = []astrov1.Deployment{
 		{
 			Id:             deploymentID,
 			Status:         "HEALTHY",
@@ -49,49 +48,49 @@ var (
 			Type:           &hybridType,
 		},
 	}
-	mockListDeploymentsResponse = astroplatformcore.ListDeploymentsResponse{
+	mockListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
+		JSON200: &astrov1.DeploymentsPaginated{
 			Deployments: mockCoreDeploymentResponse,
 		},
 	}
-	mockListDeploymentsResponseCICD = astroplatformcore.ListDeploymentsResponse{
+	mockListDeploymentsResponseCICD = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
+		JSON200: &astrov1.DeploymentsPaginated{
 			Deployments: mockCoreDeploymentResponseCICD,
 		},
 	}
-	createDeployResponse = astroplatformcore.CreateDeployResponse{
+	createDeployResponse = astrov1.CreateDeployResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deploy{
+		JSON200: &astrov1.Deploy{
 			Id:                "test-id",
 			DagTarballVersion: &dagTarballVersionTest,
 			ImageRepository:   "test-repository",
 			DagsUploadUrl:     &dagsUploadTestURL,
 		},
 	}
-	finalizeDeployResponse = astroplatformcore.FinalizeDeployResponse{
+	finalizeDeployResponse = astrov1.FinalizeDeployResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deploy{
+		JSON200: &astrov1.Deploy{
 			Id:                "test-id",
 			DagTarballVersion: &dagTarballVersionTest,
 			ImageTag:          "test-tag",
 		},
 	}
-	getDeploymentOptionsResponse = astroplatformcore.GetDeploymentOptionsResponse{
+	getDeploymentOptionsResponse = astrov1.GetDeploymentOptionsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.DeploymentOptions{
-			RuntimeReleases: []astroplatformcore.RuntimeRelease{
+		JSON200: &astrov1.DeploymentOptions{
+			RuntimeReleases: []astrov1.RuntimeRelease{
 				{Version: "12.0.0"},
 				{Version: "4.2.6"},
 				{Version: "4.2.5"},
@@ -101,11 +100,11 @@ var (
 			},
 		},
 	}
-	deploymentResponse = astroplatformcore.GetDeploymentResponse{
+	deploymentResponse = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                 deploymentID,
 			RuntimeVersion:     "12.0.0",
 			Namespace:          "test-name",
@@ -115,11 +114,11 @@ var (
 			Type:               &hybridType,
 		},
 	}
-	deploymentResponseCICD = astroplatformcore.GetDeploymentResponse{
+	deploymentResponseCICD = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                 deploymentID,
 			RuntimeVersion:     "12.0.0",
 			Namespace:          "test-name",
@@ -131,11 +130,11 @@ var (
 			Name:               "test-deployment",
 		},
 	}
-	deploymentResponseRemoteExecution = astroplatformcore.GetDeploymentResponse{
+	deploymentResponseRemoteExecution = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                 deploymentID,
 			RuntimeVersion:     "3.0-1",
 			Namespace:          "test-name",
@@ -143,16 +142,16 @@ var (
 			WebServerUrl:       "test-url",
 			IsDagDeployEnabled: false,
 			Type:               &hybridType,
-			RemoteExecution: &astroplatformcore.DeploymentRemoteExecution{
+			RemoteExecution: &astrov1.DeploymentRemoteExecution{
 				Enabled: true,
 			},
 		},
 	}
-	deploymentResponseDags = astroplatformcore.GetDeploymentResponse{
+	deploymentResponseDags = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                       deploymentID,
 			RuntimeVersion:           "12.0.0",
 			Namespace:                "test-name",
@@ -167,7 +166,7 @@ var (
 )
 
 func TestDeployWithoutDagsDeploySuccess(t *testing.T) {
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
 		RuntimeID:      "",
@@ -183,7 +182,7 @@ func TestDeployWithoutDagsDeploySuccess(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(6)
 	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
@@ -267,7 +266,7 @@ func TestDeployWithoutDagsDeploySuccess(t *testing.T) {
 }
 
 func TestDeployOnRemoteExecutionDeployment(t *testing.T) {
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
 		RuntimeID:      "",
@@ -283,7 +282,7 @@ func TestDeployOnRemoteExecutionDeployment(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseRemoteExecution, nil).Times(6)
 	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
@@ -370,7 +369,7 @@ func TestDeployOnCiCdEnforcedDeployment(t *testing.T) {
 	os.Mkdir("./testfiles/dags", os.ModePerm)
 	path := "./testfiles/dags/test.py"
 	fileutil.WriteStringToFile(path, "testing")
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -406,8 +405,8 @@ func TestDeployWithDagsDeploySuccess(t *testing.T) {
 	os.Mkdir("./testfiles/dags", os.ModePerm)
 	path := "./testfiles/dags/test.py"
 	fileutil.WriteStringToFile(path, "testing")
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -537,8 +536,8 @@ func TestDeployWithDagsDeploySuccess(t *testing.T) {
 }
 
 func TestDagsDeploySuccess(t *testing.T) {
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -621,8 +620,8 @@ func TestDagsDeploySuccess(t *testing.T) {
 }
 
 func TestImageOnlyDeploySuccess(t *testing.T) {
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -676,8 +675,8 @@ func TestImageOnlyDeploySuccess(t *testing.T) {
 func TestNoDagsDeploy(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("true")
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -712,8 +711,8 @@ func TestNoDagsDeploy(t *testing.T) {
 func TestNoDagsDeployForceSkipsPrompt(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("true")
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -748,8 +747,8 @@ func TestNoDagsDeployForceSkipsPrompt(t *testing.T) {
 func TestNoDagsImageDeployForceSkipsPrompt(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("true")
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -793,8 +792,8 @@ func TestNoDagsImageDeployForceSkipsPrompt(t *testing.T) {
 func TestDagsDeployFailed(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -856,8 +855,8 @@ func TestDeployFailure(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	err := config.ResetCurrentContext()
 	assert.NoError(t, err)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -950,8 +949,8 @@ func TestDeployMonitoringDAGNonHosted(t *testing.T) {
 	}
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -1033,8 +1032,8 @@ func TestDeployNoMonitoringDAGHosted(t *testing.T) {
 	}
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -1100,8 +1099,8 @@ func TestBuildImageFailure(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	mockImageHandler := new(mocks.ImageHandler)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	// image build failure
 	airflowImageHandler = func(image string) airflow.ImageHandler {
@@ -1992,7 +1991,7 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		err = validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
 		assert.Error(t, err)
@@ -2007,11 +2006,11 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock GetDeploymentWithResponse to return an error
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
-			&astroplatformcore.GetDeploymentResponse{
+			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 500},
 			}, nil)
 
@@ -2028,14 +2027,14 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock successful deployment response
 		runtimeVersion := "3.0.0"
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
-			&astroplatformcore.GetDeploymentResponse{
+			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
-				JSON200: &astroplatformcore.Deployment{
+				JSON200: &astrov1.Deployment{
 					Id:             "test-deployment-id",
 					RuntimeVersion: runtimeVersion,
 					Namespace:      "test-namespace",
@@ -2064,14 +2063,14 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock successful deployment response
 		runtimeVersion := "3.0.0"
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
-			&astroplatformcore.GetDeploymentResponse{
+			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
-				JSON200: &astroplatformcore.Deployment{
+				JSON200: &astrov1.Deployment{
 					Id:             "test-deployment-id",
 					RuntimeVersion: runtimeVersion,
 					Namespace:      "test-namespace",
@@ -2098,14 +2097,14 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock successful deployment response
 		runtimeVersion := "3.0.0"
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
-			&astroplatformcore.GetDeploymentResponse{
+			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
-				JSON200: &astroplatformcore.Deployment{
+				JSON200: &astrov1.Deployment{
 					Id:             "test-deployment-id",
 					RuntimeVersion: runtimeVersion,
 					Namespace:      "test-namespace",
@@ -2133,14 +2132,14 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock successful deployment response
 		runtimeVersion := "3.0.0"
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
-			&astroplatformcore.GetDeploymentResponse{
+			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
-				JSON200: &astroplatformcore.Deployment{
+				JSON200: &astrov1.Deployment{
 					Id:             "test-deployment-id",
 					RuntimeVersion: runtimeVersion,
 					Namespace:      "test-namespace",
@@ -2169,14 +2168,14 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock deployment with older runtime version
 		runtimeVersion := "3.0.0"
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
-			&astroplatformcore.GetDeploymentResponse{
+			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
-				JSON200: &astroplatformcore.Deployment{
+				JSON200: &astrov1.Deployment{
 					Id:             "test-deployment-id",
 					RuntimeVersion: runtimeVersion,
 					Namespace:      "test-namespace",
@@ -2206,14 +2205,14 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock deployment with newer runtime version
 		runtimeVersion := "3.0-7"
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
-			&astroplatformcore.GetDeploymentResponse{
+			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
-				JSON200: &astroplatformcore.Deployment{
+				JSON200: &astrov1.Deployment{
 					Id:             "test-deployment-id",
 					RuntimeVersion: runtimeVersion,
 					Namespace:      "test-namespace",
@@ -2240,14 +2239,14 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock deployment with exact same runtime version
 		runtimeVersion := "3.0-1"
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
-			&astroplatformcore.GetDeploymentResponse{
+			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
-				JSON200: &astroplatformcore.Deployment{
+				JSON200: &astrov1.Deployment{
 					Id:             "test-deployment-id",
 					RuntimeVersion: runtimeVersion,
 					Namespace:      "test-namespace",

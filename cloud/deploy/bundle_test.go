@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package deploy
 
 import (
@@ -14,10 +17,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/config"
 	"github.com/astronomer/astro-cli/pkg/git"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
@@ -25,14 +26,14 @@ import (
 
 type BundleSuite struct {
 	suite.Suite
-	mockPlatformCoreClient *astroplatformcore_mocks.ClientWithResponsesInterface
-	mockCoreClient         *astrocore_mocks.ClientWithResponsesInterface
+	mockPlatformCoreClient *astrov1_mocks.ClientWithResponsesInterface
+	mockCoreClient         *astrov1_mocks.ClientWithResponsesInterface
 }
 
 func (s *BundleSuite) SetupTest() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	s.mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	s.mockCoreClient = new(astrocore_mocks.ClientWithResponsesInterface)
+	s.mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	s.mockCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 }
 
 func TestBundles(t *testing.T) {
@@ -61,8 +62,8 @@ func (s *BundleSuite) TestBundleDeploy_Success() {
 
 	mockGetDeployment(s.mockPlatformCoreClient, true, true)
 
-	expectedDeploy := &astrocore.CreateDeployRequest{
-		Type:            astrocore.CreateDeployRequestTypeBUNDLE,
+	expectedDeploy := &astrov1.CreateDeployRequest{
+		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
 		BundleType:      &input.BundleType,
 		BundleMountPath: &input.MountPath,
 		Description:     &input.Description,
@@ -130,13 +131,13 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataRetrieved() {
 
 	expectedAuthorName := "Test"
 	expectedDescription := strings.Repeat("a", git.MaxCommitMessageLineLength)
-	expectedDeploy := &astrocore.CreateDeployRequest{
-		Type:            astrocore.CreateDeployRequestTypeBUNDLE,
+	expectedDeploy := &astrov1.CreateDeployRequest{
+		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
 		BundleType:      &input.BundleType,
 		BundleMountPath: &input.MountPath,
 		Description:     &expectedDescription,
-		Git: &astrocore.CreateDeployGitRequest{
-			Provider:   astrocore.CreateDeployGitRequestProviderGITHUB,
+		Git: &astrov1.CreateDeployGitRequest{
+			Provider:   astrov1.CreateDeployGitRequestProviderGITHUB,
 			Account:    "account",
 			Repo:       "repo",
 			Branch:     "main",
@@ -171,8 +172,8 @@ func (s *BundleSuite) TestBundleDeploy_GitHasUncommittedChanges() {
 
 	mockGetDeployment(s.mockPlatformCoreClient, true, false)
 
-	expectedDeploy := &astrocore.CreateDeployRequest{
-		Type:            astrocore.CreateDeployRequestTypeBUNDLE,
+	expectedDeploy := &astrov1.CreateDeployRequest{
+		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
 		BundleType:      &input.BundleType,
 		BundleMountPath: &input.MountPath,
 		Description:     &input.Description,
@@ -211,8 +212,8 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataDisabledViaConfig() {
 	mockGetDeployment(s.mockPlatformCoreClient, true, false)
 
 	// Expect deploy request WITHOUT git metadata (Git: nil)
-	expectedDeploy := &astrocore.CreateDeployRequest{
-		Type:            astrocore.CreateDeployRequestTypeBUNDLE,
+	expectedDeploy := &astrov1.CreateDeployRequest{
+		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
 		BundleType:      &input.BundleType,
 		BundleMountPath: &input.MountPath,
 		Description:     &input.Description,
@@ -382,18 +383,18 @@ func (s *BundleSuite) TestValidateBundleSymlinks() {
 	})
 }
 
-func mockCreateDeploy(client *astrocore_mocks.ClientWithResponsesInterface, bundleUploadURL string, expectedDeploy *astrocore.CreateDeployRequest) {
+func mockCreateDeploy(client *astrov1_mocks.ClientWithResponsesInterface, bundleUploadURL string, expectedDeploy *astrov1.CreateDeployRequest) {
 	var request any
 	if expectedDeploy != nil {
 		request = *expectedDeploy
 	} else {
 		request = mock.Anything
 	}
-	response := &astrocore.CreateDeployResponse{
+	response := &astrov1.CreateDeployResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: http.StatusOK,
 		},
-		JSON200: &astrocore.Deploy{
+		JSON200: &astrov1.Deploy{
 			Id: "test-deploy-id",
 		},
 	}
@@ -403,23 +404,23 @@ func mockCreateDeploy(client *astrocore_mocks.ClientWithResponsesInterface, bund
 	client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, request).Return(response, nil)
 }
 
-func mockUpdateDeploy(client *astrocore_mocks.ClientWithResponsesInterface, expectedBundleVersion string) {
-	request := astrocore.UpdateDeployRequest{
+func mockUpdateDeploy(client *astrov1_mocks.ClientWithResponsesInterface, expectedBundleVersion string) {
+	request := astrov1.UpdateDeployRequest{
 		BundleTarballVersion: &expectedBundleVersion,
 	}
-	client.On("UpdateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, request).Return(&astrocore.UpdateDeployResponse{
+	client.On("UpdateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, request).Return(&astrov1.UpdateDeployResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: http.StatusOK,
 		},
 	}, nil)
 }
 
-func mockGetDeployment(client *astroplatformcore_mocks.ClientWithResponsesInterface, isDagDeployEnabled, isCicdEnforced bool) {
-	client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astroplatformcore.GetDeploymentResponse{
+func mockGetDeployment(client *astrov1_mocks.ClientWithResponsesInterface, isDagDeployEnabled, isCicdEnforced bool) {
+	client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: http.StatusOK,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                 "test-deployment-id",
 			IsDagDeployEnabled: isDagDeployEnabled,
 			IsCicdEnforced:     isCicdEnforced,

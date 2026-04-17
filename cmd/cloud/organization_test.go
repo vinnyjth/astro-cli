@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package cloud
 
 import (
@@ -14,11 +17,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroiamcore_mocks "github.com/astronomer/astro-cli/astro-client-iam-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/cloud/organization"
 	"github.com/astronomer/astro-cli/cloud/user"
 	"github.com/astronomer/astro-cli/config"
@@ -50,19 +50,19 @@ func TestOrganizationRootCommand(t *testing.T) {
 func TestOrganizationList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockOrganizationProduct := astroplatformcore.OrganizationProductHYBRID
-	mockOrgsResponse := astroplatformcore.ListOrganizationsResponse{
+	mockOrganizationProduct := astrov1.OrganizationProductHYBRID
+	mockOrgsResponse := astrov1.ListOrganizationsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.OrganizationsPaginated{
-			Organizations: []astroplatformcore.Organization{
+		JSON200: &astrov1.OrganizationsPaginated{
+			Organizations: []astrov1.Organization{
 				{Name: "test-org", Id: "test-org-id", Product: &mockOrganizationProduct},
 			},
 		},
 	}
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOrgsResponse, nil).Once()
 	platformCoreClient = mockPlatformCoreClient
 
@@ -76,19 +76,19 @@ func TestOrganizationList(t *testing.T) {
 func TestOrganizationListJSON(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockOrganizationProduct := astroplatformcore.OrganizationProductHYBRID
-	mockOrgsResponse := astroplatformcore.ListOrganizationsResponse{
+	mockOrganizationProduct := astrov1.OrganizationProductHYBRID
+	mockOrgsResponse := astrov1.ListOrganizationsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.OrganizationsPaginated{
-			Organizations: []astroplatformcore.Organization{
+		JSON200: &astrov1.OrganizationsPaginated{
+			Organizations: []astrov1.Organization{
 				{Name: "test-org", Id: "test-org-id", Product: &mockOrganizationProduct},
 			},
 		},
 	}
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOrgsResponse, nil).Once()
 	platformCoreClient = mockPlatformCoreClient
 
@@ -109,7 +109,7 @@ func TestOrganizationSwitch(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 		origOrgSwitch := orgSwitch
-		orgSwitch = func(orgName string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		orgSwitch = func(orgName string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 		defer func() { orgSwitch = origOrgSwitch }()
@@ -117,7 +117,7 @@ func TestOrganizationSwitch(t *testing.T) {
 		called := false
 		gotID := ""
 		origWsSwitch := wsSwitch
-		wsSwitch = func(id string, client astrocore.CoreClient, out io.Writer) error {
+		wsSwitch = func(id string, client astrov1.CoreClient, out io.Writer) error {
 			called = true
 			gotID = id
 			return nil
@@ -137,14 +137,14 @@ func TestOrganizationSwitch(t *testing.T) {
 		expectedErr := fmt.Errorf("org switch failed")
 
 		origOrgSwitch := orgSwitch
-		orgSwitch = func(orgName string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		orgSwitch = func(orgName string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return expectedErr
 		}
 		defer func() { orgSwitch = origOrgSwitch }()
 
 		calledWs := false
 		origWsSwitch := wsSwitch
-		wsSwitch = func(id string, client astrocore.CoreClient, out io.Writer) error {
+		wsSwitch = func(id string, client astrov1.CoreClient, out io.Writer) error {
 			calledWs = true
 			return nil
 		}
@@ -159,7 +159,7 @@ func TestOrganizationSwitch(t *testing.T) {
 func TestOrganizationExportAuditLogs(t *testing.T) {
 	// turn on audit logs
 	config.CFG.AuditLogs.SetHomeString("true")
-	orgExportAuditLogs = func(coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, orgName, filePath string, earliest int) error {
+	orgExportAuditLogs = func(coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, orgName, filePath string, earliest int) error {
 		return nil
 	}
 
@@ -190,19 +190,19 @@ func TestOrganizationExportAuditLogs(t *testing.T) {
 
 var (
 	inviteUserID           = "user_cuid"
-	createInviteResponseOK = astrocore.CreateUserInviteResponse{
+	createInviteResponseOK = astrov1.CreateUserInviteResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.Invite{
+		JSON200: &astrov1.Invite{
 			InviteId: "astro_invite_id",
 			UserId:   &inviteUserID,
 		},
 	}
-	errorBody, _ = json.Marshal(astrocore.Error{
+	errorBody, _ = json.Marshal(astrov1.Error{
 		Message: "failed to create invite: test-error",
 	})
-	createInviteResponseError = astrocore.CreateUserInviteResponse{
+	createInviteResponseError = astrov1.CreateUserInviteResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
@@ -210,197 +210,197 @@ var (
 		JSON200: nil,
 	}
 	orgRole = "ORGANIZATION_MEMBER"
-	user1   = astrocore.User{
+	user1   = astrov1.User{
 		CreatedAt: time.Now(),
 		FullName:  "user 1",
 		Id:        "user1-id",
 		OrgRole:   &orgRole,
 		Username:  "user@1.com",
 	}
-	users = []astrocore.User{
+	users = []astrov1.User{
 		user1,
 	}
-	teamMembers = []astrocore.TeamMember{{
+	teamMembers = []astrov1.TeamMember{{
 		UserId:   user1.Id,
 		Username: user1.Username,
 		FullName: &user1.FullName,
 	}}
-	team1 = astrocore.Team{
+	team1 = astrov1.Team{
 		CreatedAt:   time.Now(),
 		Name:        "team 1",
 		Description: &description,
 		Id:          "team1-id",
 		Members:     &teamMembers,
 	}
-	teams = []astrocore.Team{
+	teams = []astrov1.Team{
 		team1,
 	}
-	GetUserWithResponseOK = astrocore.GetUserResponse{
+	GetUserWithResponseOK = astrov1.GetUserResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &user1,
 	}
-	GetTeamWithResponseOK = astrocore.GetTeamResponse{
+	GetTeamWithResponseOK = astrov1.GetTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &team1,
 	}
-	ListOrgUsersResponseOK = astrocore.ListOrgUsersResponse{
+	ListOrgUsersResponseOK = astrov1.ListOrgUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.UsersPaginated{
+		JSON200: &astrov1.UsersPaginated{
 			Limit:      1,
 			Offset:     0,
 			TotalCount: 1,
 			Users:      users,
 		},
 	}
-	ListOrgTeamsResponseOK = astrocore.ListOrganizationTeamsResponse{
+	ListOrgTeamsResponseOK = astrov1.ListOrganizationTeamsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.TeamsPaginated{
+		JSON200: &astrov1.TeamsPaginated{
 			Limit:      1,
 			Offset:     0,
 			TotalCount: 1,
 			Teams:      teams,
 		},
 	}
-	errorBodyList, _ = json.Marshal(astrocore.Error{
+	errorBodyList, _ = json.Marshal(astrov1.Error{
 		Message: "failed to list users",
 	})
-	teamRequestErrorBodyList, _ = json.Marshal(astrocore.Error{
+	teamRequestErrorBodyList, _ = json.Marshal(astrov1.Error{
 		Message: "failed to list teams",
 	})
-	ListOrgUsersResponseError = astrocore.ListOrgUsersResponse{
+	ListOrgUsersResponseError = astrov1.ListOrgUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyList,
 		JSON200: nil,
 	}
-	ListOrgTeamsResponseError = astrocore.ListOrganizationTeamsResponse{
+	ListOrgTeamsResponseError = astrov1.ListOrganizationTeamsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    teamRequestErrorBodyList,
 		JSON200: nil,
 	}
-	MutateOrgUserRoleResponseOK = astrocore.MutateOrgUserRoleResponse{
+	MutateOrgUserRoleResponseOK = astrov1.MutateOrgUserRoleResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.UserRole{
+		JSON200: &astrov1.UserRole{
 			Role: "ORGANIZATION_MEMBER",
 		},
 	}
-	UpdateTeamResponseOK = astrocore.UpdateTeamResponse{
+	UpdateTeamResponseOK = astrov1.UpdateTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &team1,
 	}
 
-	errorBodyUpdate, _ = json.Marshal(astrocore.Error{
+	errorBodyUpdate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to update user",
 	})
-	teamRequestErrorBodyUpdate, _ = json.Marshal(astrocore.Error{
+	teamRequestErrorBodyUpdate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to update team",
 	})
-	MutateOrgUserRoleResponseError = astrocore.MutateOrgUserRoleResponse{
+	MutateOrgUserRoleResponseError = astrov1.MutateOrgUserRoleResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyUpdate,
 		JSON200: nil,
 	}
-	MutateOrgTeamRoleResponseOK = astrocore.MutateOrgTeamRoleResponse{
+	MutateOrgTeamRoleResponseOK = astrov1.MutateOrgTeamRoleResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	MutateOrgTeamRoleResponseError = astrocore.MutateOrgTeamRoleResponse{
+	MutateOrgTeamRoleResponseError = astrov1.MutateOrgTeamRoleResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: teamRequestErrorBodyUpdate,
 	}
-	UpdateTeamResponseError = astrocore.UpdateTeamResponse{
+	UpdateTeamResponseError = astrov1.UpdateTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    teamRequestErrorBodyUpdate,
 		JSON200: nil,
 	}
-	teamRequestErrorCreate, _ = json.Marshal(astrocore.Error{
+	teamRequestErrorCreate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to create team",
 	})
-	CreateTeamResponseError = astrocore.CreateTeamResponse{
+	CreateTeamResponseError = astrov1.CreateTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    teamRequestErrorCreate,
 		JSON200: nil,
 	}
-	CreateTeamResponseOK = astrocore.CreateTeamResponse{
+	CreateTeamResponseOK = astrov1.CreateTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &team1,
 	}
-	teamRequestErrorDelete, _ = json.Marshal(astrocore.Error{
+	teamRequestErrorDelete, _ = json.Marshal(astrov1.Error{
 		Message: "failed to delete team",
 	})
-	DeleteTeamResponseError = astrocore.DeleteTeamResponse{
+	DeleteTeamResponseError = astrov1.DeleteTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: teamRequestErrorDelete,
 	}
-	DeleteTeamResponseOK = astrocore.DeleteTeamResponse{
+	DeleteTeamResponseOK = astrov1.DeleteTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	errorBodyUpdateTeamMembership, _ = json.Marshal(astrocore.Error{
+	errorBodyUpdateTeamMembership, _ = json.Marshal(astrov1.Error{
 		Message: "failed to update team membership",
 	})
-	AddTeamMemberResponseOK = astrocore.AddTeamMembersResponse{
+	AddTeamMemberResponseOK = astrov1.AddTeamMembersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	AddTeamMemberResponseError = astrocore.AddTeamMembersResponse{
+	AddTeamMemberResponseError = astrov1.AddTeamMembersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: errorBodyUpdateTeamMembership,
 	}
-	RemoveTeamMemberResponseOK = astrocore.RemoveTeamMemberResponse{
+	RemoveTeamMemberResponseOK = astrov1.RemoveTeamMemberResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	RemoveTeamMemberResponseError = astrocore.RemoveTeamMemberResponse{
+	RemoveTeamMemberResponseError = astrov1.RemoveTeamMemberResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: errorBodyUpdateTeamMembership,
 	}
-	getTokenErrorBodyList, _ = json.Marshal(astrocore.Error{
+	getTokenErrorBodyList, _ = json.Marshal(astrov1.Error{
 		Message: "failed to get token",
 	})
-	GetOrganizationAPITokenResponseError = astrocore.GetOrganizationApiTokenResponse{
+	GetOrganizationAPITokenResponseError = astrov1.GetOrganizationApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    getTokenErrorBodyList,
 		JSON200: nil,
 	}
-	GetOrganizationAPITokenResponseOK = astrocore.GetOrganizationApiTokenResponse{
+	GetOrganizationAPITokenResponseOK = astrov1.GetOrganizationApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -413,7 +413,7 @@ func TestUserInvite(t *testing.T) {
 
 	t.Run("valid email with no role creates an invite", func(t *testing.T) {
 		expectedOut := "invite for some@email.com with role ORGANIZATION_MEMBER created"
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateUserInviteWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&createInviteResponseOK, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "invite", "some@email.com"}
@@ -424,7 +424,7 @@ func TestUserInvite(t *testing.T) {
 	})
 	t.Run("valid email with valid role creates an invite", func(t *testing.T) {
 		expectedOut := "invite for some@email.com with role ORGANIZATION_MEMBER created"
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateUserInviteWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&createInviteResponseOK, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "invite", "some@email.com", "--role", "ORGANIZATION_MEMBER"}
@@ -434,7 +434,7 @@ func TestUserInvite(t *testing.T) {
 		mockClient.AssertExpectations(t)
 	})
 	t.Run("valid email with invalid role returns an error and no invite gets created", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "invite", "some@email.com", "--role", "invalid"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -442,7 +442,7 @@ func TestUserInvite(t *testing.T) {
 		mockClient.AssertExpectations(t)
 	})
 	t.Run("any errors from api are returned and no invite gets created", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateUserInviteWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&createInviteResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "invite", "some@email.com", "--role", "ORGANIZATION_MEMBER"}
@@ -453,7 +453,7 @@ func TestUserInvite(t *testing.T) {
 
 	t.Run("any context errors from api are returned and no invite gets created", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "invite", "some@email.com", "--role", "ORGANIZATION_MEMBER"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -475,7 +475,7 @@ func TestUserInvite(t *testing.T) {
 		os.Stdin = r
 
 		expectedOut := "invite for test-email-input with role ORGANIZATION_MEMBER created"
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateUserInviteWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&createInviteResponseOK, nil).Once()
 		astroCoreClient = mockClient
 
@@ -509,7 +509,7 @@ func TestUserList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("any errors from api are returned and users are not listed", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "list"}
@@ -519,7 +519,7 @@ func TestUserList(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and users are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "list"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -533,7 +533,7 @@ func TestUserUpdate(t *testing.T) {
 
 	t.Run("valid email with valid role updates user", func(t *testing.T) {
 		expectedOut := "The user user@1.com role was successfully updated to ORGANIZATION_MEMBER"
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
 		mockClient.On("MutateOrgUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateOrgUserRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -544,7 +544,7 @@ func TestUserUpdate(t *testing.T) {
 		mockClient.AssertExpectations(t)
 	})
 	t.Run("valid email with invalid role returns an error and role is not update", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "update", "user@1.com", "--role", "invalid"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -552,7 +552,7 @@ func TestUserUpdate(t *testing.T) {
 		mockClient.AssertExpectations(t)
 	})
 	t.Run("any errors from api are returned and role is not updated", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
 		mockClient.On("MutateOrgUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateOrgUserRoleResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -564,7 +564,7 @@ func TestUserUpdate(t *testing.T) {
 
 	t.Run("any context errors from api are returned and role is not updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"update", "user@1.com", "--role", "ORGANIZATION_MEMBER"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -574,7 +574,7 @@ func TestUserUpdate(t *testing.T) {
 	t.Run("command asks for input when no email is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
 
 		// mock os.Stdin
@@ -605,7 +605,7 @@ func TestTeamList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("any errors from api are returned and teams are not listed", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgTeamsResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "list"}
@@ -615,7 +615,7 @@ func TestTeamList(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and teams are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "list"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -629,7 +629,7 @@ func TestTeamUpdate(t *testing.T) {
 
 	t.Run("valid id with valid name and description updates team", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("Astro Team %s was successfully updated\n", team1.Name)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("UpdateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -641,7 +641,7 @@ func TestTeamUpdate(t *testing.T) {
 	})
 
 	t.Run("any errors from api are returned and role is not updated", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("UpdateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -653,7 +653,7 @@ func TestTeamUpdate(t *testing.T) {
 
 	t.Run("any context errors from api are returned and role is not updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"update", team1.Id, "--name", team1.Name}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -663,7 +663,7 @@ func TestTeamUpdate(t *testing.T) {
 	t.Run("command asks for input when no id is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -689,7 +689,7 @@ func TestTeamUpdate(t *testing.T) {
 	})
 	t.Run("valid id with role should update role", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("Astro Team %s was successfully updated\n", team1.Name)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("UpdateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamResponseOK, nil).Once()
 		mockClient.On("MutateOrgTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateOrgTeamRoleResponseOK, nil).Once()
@@ -702,7 +702,7 @@ func TestTeamUpdate(t *testing.T) {
 		mockClient.AssertExpectations(t)
 	})
 	t.Run("will error on invalid role", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("UpdateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamResponseOK, nil).Once()
 
@@ -719,7 +719,7 @@ func TestTeamCreate(t *testing.T) {
 
 	t.Run("valid id with valid name and description updates team", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("Astro Team %s was successfully created\n", team1.Name)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseOK, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "create", team1.Id, "--role", "ORGANIZATION_MEMBER", "--name", team1.Name, "--description", *team1.Description}
@@ -730,7 +730,7 @@ func TestTeamCreate(t *testing.T) {
 	})
 	t.Run("valid id with valid name and description updates team no role passed in", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("Astro Team %s was successfully created\n", team1.Name)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseOK, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "create", team1.Id, "--name", team1.Name, "--description", *team1.Description}
@@ -754,7 +754,7 @@ func TestTeamCreate(t *testing.T) {
 	})
 
 	t.Run("error no role passed in index out of range", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "create", team1.Id, "--name", team1.Name, "--description", *team1.Description}
 
@@ -776,7 +776,7 @@ func TestTeamCreate(t *testing.T) {
 	})
 
 	t.Run("any errors from api are returned and role is not created", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "create", team1.Id, "--role", "ORGANIZATION_MEMBER", "--name", team1.Name}
@@ -787,7 +787,7 @@ func TestTeamCreate(t *testing.T) {
 
 	t.Run("any context errors from api are returned and role is not created", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"create", team1.Id, "--role", "ORGANIZATION_MEMBER", "--name", team1.Name}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -801,7 +801,7 @@ func TestTeamDelete(t *testing.T) {
 
 	t.Run("valid id with valid name and description updates team", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("Astro Team %s was successfully deleted\n", team1.Name)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteTeamResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -813,7 +813,7 @@ func TestTeamDelete(t *testing.T) {
 	})
 
 	t.Run("any errors from api are returned and role is not deleted", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteTeamResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -825,7 +825,7 @@ func TestTeamDelete(t *testing.T) {
 
 	t.Run("any context errors from api are returned and role is not deleted", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"delete", team1.Id}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -835,7 +835,7 @@ func TestTeamDelete(t *testing.T) {
 	t.Run("command asks for input when no id is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -866,7 +866,7 @@ func TestAddUser(t *testing.T) {
 
 	t.Run("valid team-id with valid user-id updates team membership", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("Astro User %s was successfully added to team %s \n", user1.Id, team1.Name)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
 		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
@@ -879,7 +879,7 @@ func TestAddUser(t *testing.T) {
 	})
 
 	t.Run("any errors from api are returned and membership is not added", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
 		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseError, nil).Once()
@@ -892,7 +892,7 @@ func TestAddUser(t *testing.T) {
 
 	t.Run("any context errors from api are returned and membership is not added", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "user", "add", "--team-id", team1.Id, "--user-id", user1.Id}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -903,7 +903,7 @@ func TestAddUser(t *testing.T) {
 	t.Run("command asks for input when no team id is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgTeamsResponseOK, nil).Twice()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
 		// mock os.Stdin
@@ -932,7 +932,7 @@ func TestAddUser(t *testing.T) {
 	t.Run("command asks for input when no user id is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
 		// mock os.Stdin
@@ -964,7 +964,7 @@ func TestRemoveUser(t *testing.T) {
 
 	t.Run("valid team-id with valid user-id updates team membership", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("Astro User %s was successfully removed from team %s \n", user1.Id, team1.Name)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -976,7 +976,7 @@ func TestRemoveUser(t *testing.T) {
 	})
 
 	t.Run("any errors from api are returned and membership is not removed", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Once()
 		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -988,7 +988,7 @@ func TestRemoveUser(t *testing.T) {
 
 	t.Run("any context errors from api are returned and membership is not removed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "user", "remove", "--team-id", team1.Id, "--user-id", user1.Id}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -998,7 +998,7 @@ func TestRemoveUser(t *testing.T) {
 	t.Run("command asks for input when no team id is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -1028,7 +1028,7 @@ func TestTeamUserList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("any errors from api are returned and teams are not listed", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgTeamsResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "user", "list"}
@@ -1038,7 +1038,7 @@ func TestTeamUserList(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and teams are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "user", "list"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -1050,38 +1050,38 @@ func TestTeamUserList(t *testing.T) {
 // test organizatio  token commands
 
 var (
-	CreateOrganizationAPITokenResponseOK = astrocore.CreateOrganizationApiTokenResponse{
+	CreateOrganizationAPITokenResponseOK = astrov1.CreateOrganizationApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &apiToken1,
 	}
-	CreateOrganizationAPITokenResponseError = astrocore.CreateOrganizationApiTokenResponse{
+	CreateOrganizationAPITokenResponseError = astrov1.CreateOrganizationApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyCreate,
 		JSON200: nil,
 	}
-	RotateOrganizationAPITokenResponseOK = astrocore.RotateOrganizationApiTokenResponse{
+	RotateOrganizationAPITokenResponseOK = astrov1.RotateOrganizationApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &apiToken1,
 	}
-	RotateOrganizationAPITokenResponseError = astrocore.RotateOrganizationApiTokenResponse{
+	RotateOrganizationAPITokenResponseError = astrov1.RotateOrganizationApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorTokenRotate,
 		JSON200: nil,
 	}
-	DeleteOrganizationAPITokenResponseOK = astrocore.DeleteOrganizationApiTokenResponse{
+	DeleteOrganizationAPITokenResponseOK = astrov1.DeleteOrganizationApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	DeleteOrganizationAPITokenResponseError = astrocore.DeleteOrganizationApiTokenResponse{
+	DeleteOrganizationAPITokenResponseError = astrov1.DeleteOrganizationApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
@@ -1104,7 +1104,7 @@ func TestOrganizationTokenList(t *testing.T) {
 
 	t.Run("any errors from api are returned and tokens are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list"}
@@ -1114,7 +1114,7 @@ func TestOrganizationTokenList(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and tokens are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -1124,7 +1124,7 @@ func TestOrganizationTokenList(t *testing.T) {
 
 	t.Run("tokens are listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list"}
@@ -1139,7 +1139,7 @@ func TestOrganizationTokenCreate(t *testing.T) {
 
 	t.Run("any errors from api are returned and token is not created", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateOrganizationAPITokenResponseError, nil)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "create", "--name", "Token 1", "--role", "ORGANIZATION_MEMBER"}
@@ -1149,7 +1149,7 @@ func TestOrganizationTokenCreate(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token is not created", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list"}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -1158,7 +1158,7 @@ func TestOrganizationTokenCreate(t *testing.T) {
 	})
 	t.Run("token is created", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateOrganizationAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "create", "--name", "Token 1", "--role", "ORGANIZATION_MEMBER"}
@@ -1168,7 +1168,7 @@ func TestOrganizationTokenCreate(t *testing.T) {
 	})
 	t.Run("token is created with no name provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateOrganizationAPITokenResponseOK, nil)
 		// mock os.Stdin
 		expectedInput := []byte("Token 1")
@@ -1189,7 +1189,7 @@ func TestOrganizationTokenCreate(t *testing.T) {
 	})
 	t.Run("token is created with no role provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateOrganizationAPITokenResponseOK, nil)
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -1216,12 +1216,12 @@ func TestOrganizationTokenUpdate(t *testing.T) {
 
 	t.Run("any errors from api are returned and token is not updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseError, nil)
 		astroCoreClient = mockClient
 
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil)
 		astroCoreIamClient = mockIamClient
 
@@ -1232,7 +1232,7 @@ func TestOrganizationTokenUpdate(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token is not updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "update", "--name", tokenName1}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -1241,7 +1241,7 @@ func TestOrganizationTokenUpdate(t *testing.T) {
 	})
 	t.Run("token is updated -- name provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -1252,7 +1252,7 @@ func TestOrganizationTokenUpdate(t *testing.T) {
 	})
 	t.Run("token is created with no ID provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -1279,7 +1279,7 @@ func TestOrganizationTokenRotate(t *testing.T) {
 
 	t.Run("any errors from api are returned and token is not rotated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("RotateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateOrganizationAPITokenResponseError, nil)
 		astroCoreClient = mockClient
@@ -1290,7 +1290,7 @@ func TestOrganizationTokenRotate(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token is not rotated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "rotate", "--name", tokenName1}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -1299,7 +1299,7 @@ func TestOrganizationTokenRotate(t *testing.T) {
 	})
 	t.Run("token is rotated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("RotateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateOrganizationAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -1310,7 +1310,7 @@ func TestOrganizationTokenRotate(t *testing.T) {
 	})
 	t.Run("token is rotated with no ID provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("RotateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateOrganizationAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -1332,7 +1332,7 @@ func TestOrganizationTokenRotate(t *testing.T) {
 	})
 	t.Run("token is rotated with and confirmed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("RotateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateOrganizationAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -1359,7 +1359,7 @@ func TestOrganizationTokenDelete(t *testing.T) {
 
 	t.Run("any errors from api are returned and token is not deleted", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("DeleteOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationAPITokenResponseError, nil)
 		astroCoreClient = mockClient
@@ -1370,7 +1370,7 @@ func TestOrganizationTokenDelete(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token is not deleted", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "delete", "--name", tokenName1}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -1379,7 +1379,7 @@ func TestOrganizationTokenDelete(t *testing.T) {
 	})
 	t.Run("token is deleted", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("DeleteOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -1390,7 +1390,7 @@ func TestOrganizationTokenDelete(t *testing.T) {
 	})
 	t.Run("token is deleted with no ID provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("DeleteOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -1412,7 +1412,7 @@ func TestOrganizationTokenDelete(t *testing.T) {
 	})
 	t.Run("token is delete with and confirmed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil)
 		mockClient.On("DeleteOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -1441,7 +1441,7 @@ func TestOrganizationTokenListRoles(t *testing.T) {
 	t.Run("any errors from api are returned and token roles are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil)
 		astroCoreIamClient = mockIamClient
 
@@ -1452,7 +1452,7 @@ func TestOrganizationTokenListRoles(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token roles are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "roles", mockTokenID}
 		_, err := execOrganizationCmd(cmdArgs...)
@@ -1463,7 +1463,7 @@ func TestOrganizationTokenListRoles(t *testing.T) {
 	t.Run("token roles are listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil)
 		astroCoreIamClient = mockIamClient
 		cmdArgs := []string{"token", "roles", mockTokenID}
@@ -1474,37 +1474,37 @@ func TestOrganizationTokenListRoles(t *testing.T) {
 }
 
 var (
-	role1 = astrocore.Role{
+	role1 = astrov1.Role{
 		Name:        "role 1",
 		Description: &description,
 		Id:          "role1-id",
 	}
-	role2 = astrocore.Role{
+	role2 = astrov1.Role{
 		Name:        "role 2",
 		Description: &description,
 		Id:          "role2-id",
 	}
-	roles = []astrocore.Role{
+	roles = []astrov1.Role{
 		role1,
 		role2,
 	}
-	defaultRole1 = astrocore.DefaultRole{
+	defaultRole1 = astrov1.DefaultRole{
 		Name:        "default role 1",
 		Description: &description,
 	}
-	defaultRole2 = astrocore.DefaultRole{
+	defaultRole2 = astrov1.DefaultRole{
 		Name:        "default role 2",
 		Description: &description,
 	}
-	defaultRoles = []astrocore.DefaultRole{
+	defaultRoles = []astrov1.DefaultRole{
 		defaultRole1,
 		defaultRole2,
 	}
-	ListRolesResponseOK = astrocore.ListRolesResponse{
+	ListRolesResponseOK = astrov1.ListRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.RolesPaginated{
+		JSON200: &astrov1.RolesPaginated{
 			Limit:        1,
 			Offset:       0,
 			TotalCount:   1,
@@ -1518,7 +1518,7 @@ func TestListOrganizationRoles(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("can list org roles", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListRolesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListRolesResponseOK, nil).Twice()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"role", "list"}

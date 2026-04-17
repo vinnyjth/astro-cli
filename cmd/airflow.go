@@ -18,8 +18,7 @@ import (
 	"github.com/astronomer/astro-cli/airflow/runtimes"
 	airflowTypes "github.com/astronomer/astro-cli/airflow/types"
 	airflowversions "github.com/astronomer/astro-cli/airflow_versions"
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	"github.com/astronomer/astro-cli/cloud/environment"
 	"github.com/astronomer/astro-cli/cmd/utils"
 	"github.com/astronomer/astro-cli/config"
@@ -150,7 +149,7 @@ astro dev init --remote-execution-enabled --remote-image-repository quay.io/acme
 	proxyPortFlag        string
 )
 
-func newDevRootCmd(platformCoreClient astroplatformcore.CoreClient, astroCoreClient astrocore.CoreClient) *cobra.Command {
+func newDevRootCmd(platformCoreClient, astroCoreClient astrov1.CoreClient) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "dev",
 		Aliases: []string{"d"},
@@ -256,7 +255,7 @@ func newAirflowInitCmd() *cobra.Command {
 	return cmd
 }
 
-func newAirflowUpgradeTestCmd(platformCoreClient astroplatformcore.CoreClient) *cobra.Command {
+func newAirflowUpgradeTestCmd(platformCoreClient astrov1.CoreClient) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "upgrade-test",
 		Short:   "Test compatibility with a new Airflow or Runtime version",
@@ -300,7 +299,7 @@ func newAirflowUpgradeTestCmd(platformCoreClient astroplatformcore.CoreClient) *
 	return cmd
 }
 
-func newAirflowStartCmd(astroCoreClient astrocore.CoreClient) *cobra.Command {
+func newAirflowStartCmd(astroCoreClient astrov1.CoreClient) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "start",
 		Short:   "Start a local Airflow environment",
@@ -409,7 +408,7 @@ func newAirflowKillCmd() *cobra.Command {
 	return cmd
 }
 
-func newAirflowRestartCmd(astroCoreClient astrocore.CoreClient) *cobra.Command {
+func newAirflowRestartCmd(astroCoreClient astrov1.CoreClient) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "restart",
 		Short:   "Restart your local Airflow environment",
@@ -757,7 +756,7 @@ func ensureProjectName(args []string, projectName string) (string, error) {
 	return projectName, nil
 }
 
-func airflowUpgradeTest(cmd *cobra.Command, platformCoreClient astroplatformcore.CoreClient) error { //nolint:gocognit
+func airflowUpgradeTest(cmd *cobra.Command, platformCoreClient astrov1.CoreClient) error { //nolint:gocognit
 	// Validate runtimeVersion and airflowVersion
 	if airflowVersion != "" && runtimeVersion != "" {
 		return errInvalidBothAirflowAndRuntimeVersionsUpgrade
@@ -809,7 +808,7 @@ func airflowUpgradeTest(cmd *cobra.Command, platformCoreClient astroplatformcore
 }
 
 // Start an airflow cluster
-func airflowStart(cmd *cobra.Command, args []string, astroCoreClient astrocore.CoreClient) error {
+func airflowStart(cmd *cobra.Command, args []string, astroCoreClient astrov1.CoreClient) error {
 	// Silence Usage as we have now validated command input
 	cmd.SilenceUsage = true
 
@@ -818,7 +817,7 @@ func airflowStart(cmd *cobra.Command, args []string, astroCoreClient astrocore.C
 		envFile = args[0]
 	}
 
-	var envConns map[string]astrocore.EnvironmentObjectConnection
+	var envConns map[string]astrov1.EnvironmentObjectConnection
 	if workspaceID != "" || deploymentID != "" {
 		var err error
 		envConns, err = environment.ListConnections(workspaceID, deploymentID, astroCoreClient)
@@ -1004,7 +1003,7 @@ func airflowStop(cmd *cobra.Command, args []string) error {
 }
 
 // Restart an airflow cluster
-func airflowRestart(cmd *cobra.Command, args []string, astroCoreClient astrocore.CoreClient) error {
+func airflowRestart(cmd *cobra.Command, args []string, astroCoreClient astrov1.CoreClient) error {
 	// Silence Usage as we have now validated command input
 	cmd.SilenceUsage = true
 
@@ -1030,7 +1029,7 @@ func airflowRestart(cmd *cobra.Command, args []string, astroCoreClient astrocore
 	// don't startup browser on restart
 	noBrowser = true
 
-	var envConns map[string]astrocore.EnvironmentObjectConnection
+	var envConns map[string]astrov1.EnvironmentObjectConnection
 	if workspaceID != "" || deploymentID != "" {
 		var err error
 		envConns, err = environment.ListConnections(workspaceID, deploymentID, astroCoreClient)

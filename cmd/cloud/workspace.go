@@ -10,7 +10,6 @@ import (
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
 	"github.com/astronomer/astro-cli/cloud/organization"
 	"github.com/astronomer/astro-cli/cloud/team"
 	"github.com/astronomer/astro-cli/cloud/user"
@@ -555,9 +554,7 @@ func newListOrganizationTokensInWorkspace(out io.Writer) *cobra.Command {
 
 func listOrganizationTokensInWorkspace(cmd *cobra.Command, out io.Writer) error {
 	cmd.SilenceUsage = true
-	tokenTypes := []astrocore.ListWorkspaceApiTokensParamsTokenTypes{
-		"ORGANIZATION",
-	}
+	tokenTypes := []workspacetoken.TokenType{workspacetoken.TokenTypeORGANIZATION}
 	return workspacetoken.ListTokens(astroCoreClient, deploymentID, &tokenTypes, out)
 }
 

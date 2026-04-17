@@ -14,8 +14,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	astrov1 "github.com/astronomer/astro-cli/astro-client-v1"
 	"github.com/astronomer/astro-cli/cloud/deployment"
-	"github.com/astronomer/astro-cli/cloud/platformclient"
 	"github.com/astronomer/astro-cli/context"
 	"github.com/astronomer/astro-cli/pkg/ansi"
 	"github.com/astronomer/astro-cli/pkg/httputil"
@@ -473,7 +473,7 @@ func resolveDeploymentAirflowURL(opts *AirflowOptions) (baseURL, authToken strin
 	}
 
 	// Create platform client
-	platformCoreClient := platformclient.NewPlatformCoreClient(httputil.NewHTTPClient())
+	platformCoreClient := astrov1.NewV1Client(httputil.NewHTTPClient())
 
 	// Fetch deployment
 	dep, err := deployment.CoreGetDeployment(orgID, opts.DeploymentID, platformCoreClient)

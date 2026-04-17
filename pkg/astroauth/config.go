@@ -7,6 +7,8 @@ import (
 	"net/http"
 )
 
+// TODO(v1-migration): migrate to a v1 equivalent once the server exposes one.
+// apps/core/docs/private/ only has v1alpha1 today, so we pin this endpoint.
 const AuthConfigEndpoint = "private/v1alpha1/cli/auth-config"
 
 // AuthConfig holds the OAuth configuration fetched from an Astronomer domain.

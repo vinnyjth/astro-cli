@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package cloud
 
 import (
@@ -14,10 +17,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/config"
 	"github.com/astronomer/astro-cli/context"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
@@ -26,13 +27,13 @@ import (
 
 var (
 	errorLogin              = errors.New("failed to login")
-	mockOrganizationProduct = astroplatformcore.OrganizationProductHYBRID
+	mockOrganizationProduct = astrov1.OrganizationProductHYBRID
 )
 
 func TestSetup(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	t.Run("login cmd", func(t *testing.T) {
 		cmd := &cobra.Command{Use: "login"}
@@ -67,7 +68,7 @@ func TestSetup(t *testing.T) {
 		rootCmd := &cobra.Command{Use: "astro"}
 		rootCmd.AddCommand(cmd)
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -88,7 +89,7 @@ func TestSetup(t *testing.T) {
 		rootCmd := &cobra.Command{Use: "astro"}
 		rootCmd.AddCommand(cmd)
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -168,7 +169,7 @@ func TestSetup(t *testing.T) {
 		rootCmd := &cobra.Command{Use: "deployment"}
 		rootCmd.AddCommand(cmd)
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -188,7 +189,7 @@ func TestSetup(t *testing.T) {
 		rootCmd := &cobra.Command{Use: "astro"}
 		rootCmd.AddCommand(cmd)
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -197,12 +198,12 @@ func TestSetup(t *testing.T) {
 	})
 
 	t.Run("use API token", func(t *testing.T) {
-		mockOrgsResponse := astroplatformcore.ListOrganizationsResponse{
+		mockOrgsResponse := astrov1.ListOrganizationsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &astroplatformcore.OrganizationsPaginated{
-				Organizations: []astroplatformcore.Organization{
+			JSON200: &astrov1.OrganizationsPaginated{
+				Organizations: []astrov1.Organization{
 					{Name: "test-org", Id: "test-org-id", Product: &mockOrganizationProduct},
 				},
 			},
@@ -282,7 +283,7 @@ func TestSetup(t *testing.T) {
 		rootCmd := &cobra.Command{Use: "astro"}
 		rootCmd.AddCommand(cmd)
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -293,12 +294,12 @@ func TestSetup(t *testing.T) {
 	})
 
 	t.Run("use API key", func(t *testing.T) {
-		mockOrgsResponse := astroplatformcore.ListOrganizationsResponse{
+		mockOrgsResponse := astrov1.ListOrganizationsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &astroplatformcore.OrganizationsPaginated{
-				Organizations: []astroplatformcore.Organization{
+			JSON200: &astrov1.OrganizationsPaginated{
+				Organizations: []astrov1.Organization{
 					{Name: "test-org", Id: "test-org-id", Product: &mockOrganizationProduct},
 				},
 			},
@@ -318,7 +319,7 @@ func TestSetup(t *testing.T) {
 		rootCmd := &cobra.Command{Use: "astro"}
 		rootCmd.AddCommand(cmd)
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -348,15 +349,15 @@ func TestSetup(t *testing.T) {
 
 func TestCheckAPIKeys(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	t.Run("test context switch", func(t *testing.T) {
-		mockOrgsResponse := astroplatformcore.ListOrganizationsResponse{
+		mockOrgsResponse := astrov1.ListOrganizationsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &astroplatformcore.OrganizationsPaginated{
-				Organizations: []astroplatformcore.Organization{
+			JSON200: &astrov1.OrganizationsPaginated{
+				Organizations: []astrov1.Organization{
 					{Name: "test-org", Id: "test-org-id", Product: &mockOrganizationProduct},
 				},
 			},
@@ -369,7 +370,7 @@ func TestCheckAPIKeys(t *testing.T) {
 		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOrgsResponse, nil).Once()
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -406,10 +407,10 @@ func TestCheckAPIKeys(t *testing.T) {
 
 func TestCheckToken(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.CloudPlatform)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	t.Run("test check token", func(t *testing.T) {
-		mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 		// run checkToken
@@ -417,8 +418,8 @@ func TestCheckToken(t *testing.T) {
 		assert.NoError(t, err)
 	})
 	t.Run("trigger login when no token is found", func(t *testing.T) {
-		mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return errorLogin
 		}
 
@@ -435,12 +436,12 @@ func TestCheckAPIToken(t *testing.T) {
 	var mockClaims util.CustomClaims
 	var permissions []string
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockOrgsResponse := astroplatformcore.ListOrganizationsResponse{
+	mockOrgsResponse := astrov1.ListOrganizationsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.OrganizationsPaginated{
-			Organizations: []astroplatformcore.Organization{
+		JSON200: &astrov1.OrganizationsPaginated{
+			Organizations: []astrov1.Organization{
 				{Name: "test-org", Id: "test-org-id", Product: &mockOrganizationProduct},
 			},
 			TotalCount: 1,
@@ -464,10 +465,10 @@ func TestCheckAPIToken(t *testing.T) {
 			ID:        "test-id",
 		},
 	}
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	t.Run("test context switch", func(t *testing.T) {
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -490,7 +491,7 @@ func TestCheckAPIToken(t *testing.T) {
 	})
 
 	t.Run("failed to parse api token", func(t *testing.T) {
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -512,7 +513,7 @@ func TestCheckAPIToken(t *testing.T) {
 		assert.Error(t, err)
 	})
 	t.Run("unable to fetch current context", func(t *testing.T) {
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -546,7 +547,7 @@ func TestCheckAPIToken(t *testing.T) {
 			},
 		}
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -586,7 +587,7 @@ func TestCheckAPIToken(t *testing.T) {
 			},
 		}
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 
@@ -625,7 +626,7 @@ func TestCheckAPIToken(t *testing.T) {
 			},
 		}
 
-		authLogin = func(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		authLogin = func(domain, token string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 

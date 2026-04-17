@@ -1,4 +1,4 @@
-package astrocore
+package astrov1alpha1
 
 import (
 	"github.com/astronomer/astro-cli/context"
@@ -6,15 +6,15 @@ import (
 )
 
 // NormalizeAPIError is a deliberate re-export of httputil.NormalizeAPIError, allowing
-// callers to override error normalization per-client without importing pkg/httputil.
+// callers to normalize v1alpha1 API errors without importing pkg/httputil directly.
 var NormalizeAPIError = httputil.NormalizeAPIError
 
-// a shorter alias
+// CoreClient is a shorter alias for the v1alpha1 client interface.
 type CoreClient = ClientWithResponsesInterface
 
-// create api client for astro core services
-func NewCoreClient(c *httputil.HTTPClient) *ClientWithResponses {
-	// we append base url in request editor, so set to an empty string here
+// NewV1Alpha1Client creates an API client for the Astro v1alpha1 public API.
+// v1alpha1 is retained only for endpoints that v1 does not yet cover (Astro IDE).
+func NewV1Alpha1Client(c *httputil.HTTPClient) *ClientWithResponses {
 	cl, _ := NewClientWithResponses("", WithHTTPClient(c.HTTPClient), WithRequestEditorFn(httputil.NewRequestEditorFn(func() (string, string, error) {
 		ctx, err := context.GetCurrentContext()
 		if err != nil {

@@ -3,9 +3,8 @@
 package mocks
 
 import (
-	"github.com/astronomer/astro-cli/airflow/types"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-
+	types "github.com/astronomer/astro-cli/airflow/types"
+	astrov1 "github.com/astronomer/astro-cli/astro-client-v1"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -296,7 +295,7 @@ func (_m *ContainerHandler) Stop(waitForExit bool) error {
 }
 
 // UpgradeTest provides a mock function with given fields: runtimeVersion, deploymentID, customImageName, buildSecretString, versionTest, dagTest, lintTest, includeLintDeprecations, lintFix, lintConfigFile, astroPlatformCore
-func (_m *ContainerHandler) UpgradeTest(runtimeVersion string, deploymentID string, customImageName string, buildSecretString string, versionTest bool, dagTest bool, lintTest bool, includeLintDeprecations bool, lintFix bool, lintConfigFile string, astroPlatformCore astroplatformcore.ClientWithResponsesInterface) error {
+func (_m *ContainerHandler) UpgradeTest(runtimeVersion string, deploymentID string, customImageName string, buildSecretString string, versionTest bool, dagTest bool, lintTest bool, includeLintDeprecations bool, lintFix bool, lintConfigFile string, astroPlatformCore astrov1.ClientWithResponsesInterface) error {
 	ret := _m.Called(runtimeVersion, deploymentID, customImageName, buildSecretString, versionTest, dagTest, lintTest, includeLintDeprecations, lintFix, lintConfigFile, astroPlatformCore)
 
 	if len(ret) == 0 {
@@ -304,7 +303,7 @@ func (_m *ContainerHandler) UpgradeTest(runtimeVersion string, deploymentID stri
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, string, string, string, bool, bool, bool, bool, bool, string, astroplatformcore.ClientWithResponsesInterface) error); ok {
+	if rf, ok := ret.Get(0).(func(string, string, string, string, bool, bool, bool, bool, bool, string, astrov1.ClientWithResponsesInterface) error); ok {
 		r0 = rf(runtimeVersion, deploymentID, customImageName, buildSecretString, versionTest, dagTest, lintTest, includeLintDeprecations, lintFix, lintConfigFile, astroPlatformCore)
 	} else {
 		r0 = ret.Error(0)

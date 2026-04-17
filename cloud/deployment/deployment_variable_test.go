@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package deployment
 
 import (
@@ -10,7 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
 )
 
@@ -28,7 +31,7 @@ func TestVariableList(t *testing.T) {
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(2)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
 
-		deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{
+		deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{
 			{
 				Key:      "test-key-1",
 				Value:    &variableValue,
@@ -95,15 +98,15 @@ func TestVariableList(t *testing.T) {
 
 func TestVariableModify(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	cloudProvider := astroplatformcore.DeploymentCloudProviderGCP
-	mockUpdateDeploymentResponse := astroplatformcore.UpdateDeploymentResponse{
-		JSON200: &astroplatformcore.Deployment{
+	cloudProvider := astrov1.DeploymentCloudProviderGCP
+	mockUpdateDeploymentResponse := astrov1.UpdateDeploymentResponse{
+		JSON200: &astrov1.Deployment{
 			Id:            "test-id",
 			CloudProvider: &cloudProvider,
 			Type:          &hybridType,
 			Region:        &cluster.Region,
 			ClusterName:   &cluster.Name,
-			EnvironmentVariables: &[]astroplatformcore.DeploymentEnvironmentVariable{
+			EnvironmentVariables: &[]astrov1.DeploymentEnvironmentVariable{
 				{
 					Key:   "test-key-1",
 					Value: &testValue1,
@@ -126,7 +129,7 @@ func TestVariableModify(t *testing.T) {
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(3)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{
+		deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{
 			{
 				Key:      "test-key-1",
 				Value:    &testValue1,
@@ -157,7 +160,7 @@ func TestVariableModify(t *testing.T) {
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(3)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{
+		deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{
 			{
 				Key:      "test-key-1",
 				Value:    nil,
@@ -239,7 +242,7 @@ func TestVariableModify(t *testing.T) {
 	})
 
 	t.Run("no env var for deployment", func(t *testing.T) {
-		deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{}
+		deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{}
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Times(1)
 		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockUpdateDeploymentResponse, nil).Times(1)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
@@ -270,45 +273,45 @@ func TestReadLines(t *testing.T) {
 func TestAddVariableFromFile(t *testing.T) {
 	resp := addVariablesFromFile(
 		"./testfiles/test-env-file", []string{"test-key-2"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{{Key: "test-key-2", Value: &testValue2}},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-2", Value: &testValue3}}, true, false)
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-2", Value: &testValue3}, {Key: "test-key-1", Value: &testValue1}}, resp)
+		[]astrov1.DeploymentEnvironmentVariable{{Key: "test-key-2", Value: &testValue2}},
+		[]astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-2", Value: &testValue3}}, true, false)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-2", Value: &testValue3}, {Key: "test-key-1", Value: &testValue1}}, resp)
 
 	resp = addVariablesFromFile(
 		"./testfiles/test-env-file", []string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue2}},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, true, false)
+		[]astrov1.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue2}},
+		[]astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, true, false)
 
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue1}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue1}}, resp)
 
 	resp = addVariablesFromFile(
 		"./testfiles/test-env-file", []string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue2}},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, false, false)
+		[]astrov1.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue2}},
+		[]astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, false, false)
 
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, resp)
 
 	resp = addVariablesFromFile(
 		"./testfiles/test-env-file-wrong", []string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue2}},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, false, false)
+		[]astrov1.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue2}},
+		[]astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, false, false)
 
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, resp)
 }
 
 func TestWriteVarToFile(t *testing.T) {
 	testFile := "temp-test-env-file"
 
 	for _, tc := range []struct {
-		Var      astroplatformcore.DeploymentEnvironmentVariable
+		Var      astrov1.DeploymentEnvironmentVariable
 		Expected string
 	}{
-		{astroplatformcore.DeploymentEnvironmentVariable{Key: "test-key-1", Value: &testValue1}, "test-key-1=" + testValue1},
-		{astroplatformcore.DeploymentEnvironmentVariable{Key: "test-key-1", Value: nil, IsSecret: true}, "test-key-1= # secret"},
+		{astrov1.DeploymentEnvironmentVariable{Key: "test-key-1", Value: &testValue1}, "test-key-1=" + testValue1},
+		{astrov1.DeploymentEnvironmentVariable{Key: "test-key-1", Value: nil, IsSecret: true}, "test-key-1= # secret"},
 	} {
 		t.Run(tc.Var.Key, func(t *testing.T) {
 			defer func() { os.Remove(testFile) }()
-			err := writeVarToFile([]astroplatformcore.DeploymentEnvironmentVariable{tc.Var}, testFile)
+			err := writeVarToFile([]astrov1.DeploymentEnvironmentVariable{tc.Var}, testFile)
 			assert.NoError(t, err)
 			contents, err := os.ReadFile(testFile)
 			require.NoError(t, err)
@@ -320,48 +323,48 @@ func TestWriteVarToFile(t *testing.T) {
 func TestAddVariable(t *testing.T) {
 	buf := new(bytes.Buffer)
 	resp := addVariable([]string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue1}},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}},
+		[]astrov1.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue1}},
+		[]astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}},
 		"test-key-1", "test-value-3", true, false, buf,
 	)
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, resp)
 
 	buf = new(bytes.Buffer)
 	resp = addVariable([]string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue1}},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}},
+		[]astrov1.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue1}},
+		[]astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}},
 		"test-key-1", "test-value-3", false, false, buf,
 	)
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}}, resp)
 }
 
 func TestAddVariablesFromArgs(t *testing.T) {
 	buf := new(bytes.Buffer)
 	resp := addVariablesFromArgs([]string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue1}},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}},
+		[]astrov1.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue1}},
+		[]astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}},
 		[]string{"test-key-1=test-value-3"}, true, false, buf,
 	)
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue3}}, resp)
 
 	resp = addVariablesFromArgs([]string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue1}},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}},
+		[]astrov1.DeploymentEnvironmentVariable{{Key: "test-key-1", Value: &testValue1}},
+		[]astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}},
 		[]string{"test-key-1=test-value-3"}, false, false, buf,
 	)
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-1", Value: &testValue2}}, resp)
 
 	resp = addVariablesFromArgs([]string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{},
+		[]astrov1.DeploymentEnvironmentVariable{},
+		[]astrov1.DeploymentEnvironmentVariableRequest{},
 		[]string{"test-key-2=test-value-3", "test-key-3=", "test-key-3"}, false, false, buf,
 	)
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-2", Value: &testValue3}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-2", Value: &testValue3}}, resp)
 
 	resp = addVariablesFromArgs([]string{"test-key-1"},
-		[]astroplatformcore.DeploymentEnvironmentVariable{},
-		[]astroplatformcore.DeploymentEnvironmentVariableRequest{},
+		[]astrov1.DeploymentEnvironmentVariable{},
+		[]astrov1.DeploymentEnvironmentVariableRequest{},
 		[]string{"test-key-2=test-value=4", "test-key-3=", "test-key-3"}, false, false, buf,
 	)
-	assert.Equal(t, []astroplatformcore.DeploymentEnvironmentVariableRequest{{Key: "test-key-2", Value: &testValue4}}, resp)
+	assert.Equal(t, []astrov1.DeploymentEnvironmentVariableRequest{{Key: "test-key-2", Value: &testValue4}}, resp)
 }

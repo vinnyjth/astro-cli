@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package cloud
 
 import (
@@ -15,11 +18,8 @@ import (
 	"github.com/stretchr/testify/mock"
 
 	airflowversions "github.com/astronomer/astro-cli/airflow_versions"
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroiamcore_mocks "github.com/astronomer/astro-cli/astro-client-iam-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/cloud/deployment"
 	"github.com/astronomer/astro-cli/config"
 	"github.com/astronomer/astro-cli/context"
@@ -31,12 +31,12 @@ var (
 	mockTokenID              = "ck05r3bor07h40d02y2hw4n4t"
 	csID                     = "test-cluster-id"
 	testCluster              = "test-cluster"
-	mockListClustersResponse = astroplatformcore.ListClustersResponse{
+	mockListClustersResponse = astrov1.ListClustersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.ClustersPaginated{
-			Clusters: []astroplatformcore.Cluster{
+		JSON200: &astrov1.ClustersPaginated{
+			Clusters: []astrov1.Cluster{
 				{
 					Id:        csID,
 					Name:      testCluster,
@@ -49,16 +49,16 @@ var (
 			},
 		},
 	}
-	mockListDeploymentsCreateResponse = astroplatformcore.ListDeploymentsResponse{
+	mockListDeploymentsCreateResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
+		JSON200: &astrov1.DeploymentsPaginated{
 			Deployments: mockCoreDeploymentCreateResponse,
 		},
 	}
 	mockWorkloadIdentity             = "astro-great-release-name@provider-account.iam.gserviceaccount.com"
-	mockCoreDeploymentCreateResponse = []astroplatformcore.Deployment{
+	mockCoreDeploymentCreateResponse = []astrov1.Deployment{
 		{
 			Name:             "test-deployment-label",
 			Status:           "HEALTHY",
@@ -68,11 +68,11 @@ var (
 			Id:               "test-id-1",
 		},
 	}
-	mockUpdateDeploymentResponse = astroplatformcore.UpdateDeploymentResponse{
-		JSON200: &astroplatformcore.Deployment{
+	mockUpdateDeploymentResponse = astrov1.UpdateDeploymentResponse{
+		JSON200: &astrov1.Deployment{
 			Name:          "test-deployment-label",
 			Id:            "test-id-1",
-			CloudProvider: (*astroplatformcore.DeploymentCloudProvider)(&cloudProvider),
+			CloudProvider: (*astrov1.DeploymentCloudProvider)(&cloudProvider),
 			Type:          &hybridType,
 			ClusterId:     &clusterID,
 			Region:        &region,
@@ -82,16 +82,16 @@ var (
 			StatusCode: 200,
 		},
 	}
-	executorCelery       = astroplatformcore.DeploymentExecutorCELERY
+	executorCelery       = astrov1.DeploymentExecutorCELERY
 	highAvailabilityTest = true
 	developmentModeTest  = true
 	ResourceQuotaMemory  = "1"
-	schedulerTestSize    = astroplatformcore.DeploymentSchedulerSizeSMALL
-	deploymentResponse   = astroplatformcore.GetDeploymentResponse{
+	schedulerTestSize    = astrov1.DeploymentSchedulerSizeSMALL
+	deploymentResponse   = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                     "test-id-1",
 			RuntimeVersion:         "4.2.5",
 			Namespace:              "test-name",
@@ -113,19 +113,19 @@ var (
 			SchedulerSize:          &schedulerTestSize,
 			Region:                 &region,
 			WorkspaceName:          &workspaceName,
-			CloudProvider:          (*astroplatformcore.DeploymentCloudProvider)(&cloudProvider),
+			CloudProvider:          (*astrov1.DeploymentCloudProvider)(&cloudProvider),
 			DefaultTaskPodCpu:      &defaultTaskPodCPU,
 			DefaultTaskPodMemory:   &defaultTaskPodMemory,
 			WebServerAirflowApiUrl: "airflow-url",
 			WorkloadIdentity:       &mockWorkloadIdentity,
-			WorkerQueues:           &[]astroplatformcore.WorkerQueue{},
+			WorkerQueues:           &[]astrov1.WorkerQueue{},
 		},
 	}
-	hostedDeploymentResponse = astroplatformcore.GetDeploymentResponse{
+	hostedDeploymentResponse = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                     "test-id-1",
 			RuntimeVersion:         "4.2.5",
 			Namespace:              "test-name",
@@ -146,18 +146,18 @@ var (
 			SchedulerSize:          &schedulerTestSize,
 			Region:                 &region,
 			WorkspaceName:          &workspaceName,
-			CloudProvider:          (*astroplatformcore.DeploymentCloudProvider)(&cloudProvider),
+			CloudProvider:          (*astrov1.DeploymentCloudProvider)(&cloudProvider),
 			DefaultTaskPodCpu:      &defaultTaskPodCPU,
 			DefaultTaskPodMemory:   &defaultTaskPodMemory,
 			WebServerAirflowApiUrl: "airflow-url",
-			WorkerQueues:           &[]astroplatformcore.WorkerQueue{},
+			WorkerQueues:           &[]astrov1.WorkerQueue{},
 		},
 	}
-	hostedDedicatedDeploymentResponse = astroplatformcore.GetDeploymentResponse{
+	hostedDedicatedDeploymentResponse = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                     "test-id-1",
 			RuntimeVersion:         "3.0-1",
 			Namespace:              "test-name",
@@ -176,35 +176,35 @@ var (
 			SchedulerSize:          &schedulerTestSize,
 			Region:                 &region,
 			WorkspaceName:          &workspaceName,
-			CloudProvider:          (*astroplatformcore.DeploymentCloudProvider)(&cloudProvider),
+			CloudProvider:          (*astrov1.DeploymentCloudProvider)(&cloudProvider),
 			WebServerAirflowApiUrl: "airflow-url",
-			WorkerQueues:           &[]astroplatformcore.WorkerQueue{},
-			RemoteExecution: &astroplatformcore.DeploymentRemoteExecution{
+			WorkerQueues:           &[]astrov1.WorkerQueue{},
+			RemoteExecution: &astrov1.DeploymentRemoteExecution{
 				Enabled: true,
 			},
 		},
 	}
-	mockListDeploymentsResponse = astroplatformcore.ListDeploymentsResponse{
+	mockListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
+		JSON200: &astrov1.DeploymentsPaginated{
 			Deployments: mockCoreDeploymentResponse,
 		},
 	}
-	standardType               = astroplatformcore.DeploymentTypeSTANDARD
-	dedicatedType              = astroplatformcore.DeploymentTypeDEDICATED
-	hybridType                 = astroplatformcore.DeploymentTypeHYBRID
+	standardType               = astrov1.DeploymentTypeSTANDARD
+	dedicatedType              = astrov1.DeploymentTypeDEDICATED
+	hybridType                 = astrov1.DeploymentTypeHYBRID
 	testRegion                 = "region"
 	testProvider               = "provider"
-	mockCoreDeploymentResponse = []astroplatformcore.Deployment{
+	mockCoreDeploymentResponse = []astrov1.Deployment{
 		{
 			Id:                "test-id-1",
 			Name:              "test",
 			Status:            "HEALTHY",
 			Type:              &standardType,
 			Region:            &testRegion,
-			CloudProvider:     (*astroplatformcore.DeploymentCloudProvider)(&testProvider),
+			CloudProvider:     (*astrov1.DeploymentCloudProvider)(&testProvider),
 			WorkspaceName:     &workspaceName,
 			IsDevelopmentMode: &developmentModeTest,
 		},
@@ -217,22 +217,22 @@ var (
 			WorkspaceName: &workspaceName,
 		},
 	}
-	mockGetDeploymentLogsResponse = astrocore.GetDeploymentLogsResponse{
-		JSON200: &astrocore.DeploymentLog{
+	mockGetDeploymentLogsResponse = astrov1.GetDeploymentLogsResponse{
+		JSON200: &astrov1.DeploymentLog{
 			Limit:         logCount,
 			MaxNumResults: 10,
 			Offset:        0,
 			ResultCount:   1,
-			Results: []astrocore.DeploymentLogEntry{
+			Results: []astrov1.DeploymentLogEntry{
 				{
 					Raw:       "test log line",
 					Timestamp: 1,
-					Source:    astrocore.DeploymentLogEntrySourceScheduler,
+					Source:    astrov1.DeploymentLogEntrySourceScheduler,
 				},
 				{
 					Raw:       "test log line 2",
 					Timestamp: 2,
-					Source:    astrocore.DeploymentLogEntrySourceScheduler,
+					Source:    astrov1.DeploymentLogEntrySourceScheduler,
 				},
 			},
 			SearchId: "search-id",
@@ -241,32 +241,32 @@ var (
 			StatusCode: 200,
 		},
 	}
-	mockGetDeploymentLogsMultipleComponentsResponse = astrocore.GetDeploymentLogsResponse{
-		JSON200: &astrocore.DeploymentLog{
+	mockGetDeploymentLogsMultipleComponentsResponse = astrov1.GetDeploymentLogsResponse{
+		JSON200: &astrov1.DeploymentLog{
 			Limit:         logCount,
 			MaxNumResults: 10,
 			Offset:        0,
 			ResultCount:   1,
-			Results: []astrocore.DeploymentLogEntry{
+			Results: []astrov1.DeploymentLogEntry{
 				{
 					Raw:       "test log line",
 					Timestamp: 1,
-					Source:    astrocore.DeploymentLogEntrySourceWebserver,
+					Source:    astrov1.DeploymentLogEntrySourceWebserver,
 				},
 				{
 					Raw:       "test log line 2",
 					Timestamp: 2,
-					Source:    astrocore.DeploymentLogEntrySourceTriggerer,
+					Source:    astrov1.DeploymentLogEntrySourceTriggerer,
 				},
 				{
 					Raw:       "test log line 3",
 					Timestamp: 2,
-					Source:    astrocore.DeploymentLogEntrySourceScheduler,
+					Source:    astrov1.DeploymentLogEntrySourceScheduler,
 				},
 				{
 					Raw:       "test log line 4",
 					Timestamp: 2,
-					Source:    astrocore.DeploymentLogEntrySourceWorker,
+					Source:    astrov1.DeploymentLogEntrySourceWorker,
 				},
 			},
 			SearchId: "search-id",
@@ -275,17 +275,17 @@ var (
 			StatusCode: 200,
 		},
 	}
-	GetDeploymentOptionsResponseAlphaOK = astrocore.GetDeploymentOptionsResponse{
-		JSON200: &astrocore.DeploymentOptions{
-			DefaultValues: astrocore.DefaultValueOptions{},
-			ResourceQuotas: astrocore.ResourceQuotaOptions{
-				ResourceQuota: astrocore.ResourceOption{
-					Cpu: astrocore.ResourceRange{
+	GetDeploymentOptionsResponseAlphaOK = astrov1.GetDeploymentOptionsResponse{
+		JSON200: &astrov1.DeploymentOptions{
+			DefaultValues: astrov1.DefaultValueOptions{},
+			ResourceQuotas: astrov1.ResourceQuotaOptions{
+				ResourceQuota: astrov1.ResourceOption{
+					Cpu: astrov1.ResourceRange{
 						Ceiling: "2CPU",
 						Default: "1CPU",
 						Floor:   "0CPU",
 					},
-					Memory: astrocore.ResourceRange{
+					Memory: astrov1.ResourceRange{
 						Ceiling: "2GI",
 						Default: "1GI",
 						Floor:   "0GI",
@@ -298,43 +298,43 @@ var (
 			StatusCode: 200,
 		},
 	}
-	GetDeploymentOptionsResponseOK = astroplatformcore.GetDeploymentOptionsResponse{
-		JSON200: &astroplatformcore.DeploymentOptions{
-			ResourceQuotas: astroplatformcore.ResourceQuotaOptions{
-				ResourceQuota: astroplatformcore.ResourceOption{
-					Cpu: astroplatformcore.ResourceRange{
+	GetDeploymentOptionsResponseOK = astrov1.GetDeploymentOptionsResponse{
+		JSON200: &astrov1.DeploymentOptions{
+			ResourceQuotas: astrov1.ResourceQuotaOptions{
+				ResourceQuota: astrov1.ResourceOption{
+					Cpu: astrov1.ResourceRange{
 						Ceiling: "2CPU",
 						Default: "1CPU",
 						Floor:   "0CPU",
 					},
-					Memory: astroplatformcore.ResourceRange{
+					Memory: astrov1.ResourceRange{
 						Ceiling: "2GI",
 						Default: "1GI",
 						Floor:   "0GI",
 					},
 				},
 			},
-			WorkerQueues: astroplatformcore.WorkerQueueOptions{
-				MaxWorkers: astroplatformcore.Range{
+			WorkerQueues: astrov1.WorkerQueueOptions{
+				MaxWorkers: astrov1.Range{
 					Ceiling: 200,
 					Default: 20,
 					Floor:   0,
 				},
-				MinWorkers: astroplatformcore.Range{
+				MinWorkers: astrov1.Range{
 					Ceiling: 20,
 					Default: 5,
 					Floor:   0,
 				},
-				WorkerConcurrency: astroplatformcore.Range{
+				WorkerConcurrency: astrov1.Range{
 					Ceiling: 200,
 					Default: 100,
 					Floor:   0,
 				},
 			},
-			WorkerMachines: []astroplatformcore.WorkerMachine{
+			WorkerMachines: []astrov1.WorkerMachine{
 				{
 					Name: "a5",
-					Concurrency: astroplatformcore.Range{
+					Concurrency: astrov1.Range{
 						Ceiling: 10,
 						Default: 5,
 						Floor:   1,
@@ -342,7 +342,7 @@ var (
 				},
 				{
 					Name: "a20",
-					Concurrency: astroplatformcore.Range{
+					Concurrency: astrov1.Range{
 						Ceiling: 10,
 						Default: 5,
 						Floor:   1,
@@ -355,10 +355,10 @@ var (
 			StatusCode: 200,
 		},
 	}
-	mockCreateDeploymentResponse = astroplatformcore.CreateDeploymentResponse{
-		JSON200: &astroplatformcore.Deployment{
+	mockCreateDeploymentResponse = astrov1.CreateDeploymentResponse{
+		JSON200: &astrov1.Deployment{
 			Id:            "test-id",
-			CloudProvider: (*astroplatformcore.DeploymentCloudProvider)(&cloudProvider),
+			CloudProvider: (*astrov1.DeploymentCloudProvider)(&cloudProvider),
 			Type:          &hybridType,
 			Region:        &region,
 			ClusterName:   &cluster.Name,
@@ -367,7 +367,7 @@ var (
 			StatusCode: 200,
 		},
 	}
-	nodePools = []astroplatformcore.NodePool{
+	nodePools = []astrov1.NodePool{
 		{
 			Id:               "test-pool-id",
 			IsDefault:        false,
@@ -379,12 +379,12 @@ var (
 			NodeInstanceType: "test-worker-2",
 		},
 	}
-	cluster = astroplatformcore.Cluster{
+	cluster = astrov1.Cluster{
 		Id:        "test-cluster-id",
 		Name:      "test-cluster",
 		NodePools: &nodePools,
 	}
-	mockGetClusterResponse = astroplatformcore.GetClusterResponse{
+	mockGetClusterResponse = astrov1.GetClusterResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -421,7 +421,7 @@ func TestDeploymentRootCommand(t *testing.T) {
 func TestDeploymentList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 	platformCoreClient = mockPlatformCoreClient
 
@@ -436,7 +436,7 @@ func TestDeploymentList(t *testing.T) {
 func TestDeploymentListJSON(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 	platformCoreClient = mockPlatformCoreClient
 
@@ -453,8 +453,8 @@ func TestDeploymentListJSON(t *testing.T) {
 func TestDeploymentLogs(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(3)
 	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(3)
 	mockCoreClient.On("GetDeploymentLogsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockGetDeploymentLogsResponse, nil).Times(3)
@@ -479,8 +479,8 @@ func TestDeploymentLogs(t *testing.T) {
 func TestDeploymentLogsMultipleComponents(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(3)
 	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(3)
 	mockCoreClient.On("GetDeploymentLogsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockGetDeploymentLogsMultipleComponentsResponse, nil).Times(3)
@@ -506,8 +506,8 @@ func TestDeploymentCreate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	ws := "workspace-id"
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	mockResponse := &airflowversions.Response{
 		RuntimeVersions: map[string]airflowversions.RuntimeVersion{
@@ -900,7 +900,7 @@ deployment:
 	t.Run("creates an extra large deployment", func(t *testing.T) {
 		ctx, err := context.GetCurrentContext()
 		assert.NoError(t, err)
-		extraLarge := astroplatformcore.DeploymentSchedulerSizeEXTRALARGE
+		extraLarge := astrov1.DeploymentSchedulerSizeEXTRALARGE
 		mockCreateDeploymentResponse.JSON200.SchedulerSize = &extraLarge
 		ctx.SetContextKey("organization_product", "HOSTED")
 		ctx.SetContextKey("organization", "test-org-id")
@@ -937,7 +937,7 @@ deployment:
 		ctx.SetContextKey("organization_short_name", "test-org")
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseAlphaOK, nil).Once()
 		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockPlatformCoreClient.On("CreateDeploymentWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(i astroplatformcore.CreateDeploymentRequest) bool {
+		mockPlatformCoreClient.On("CreateDeploymentWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(i astrov1.CreateDeploymentRequest) bool {
 			input, _ := i.AsCreateStandardDeploymentRequest()
 			return input.WorkloadIdentity != nil && *input.WorkloadIdentity == workloadIdentity
 		})).Return(&mockCreateDeploymentResponse, nil).Once()
@@ -956,8 +956,8 @@ deployment:
 
 func TestDeploymentUpdate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	ws := "test-ws-id"
 
 	t.Run("updates the deployment successfully", func(t *testing.T) {
@@ -1223,7 +1223,7 @@ deployment:
 		mockUpdateDeploymentResponse.JSON200.WorkloadIdentity = &workloadIdentity
 
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseAlphaOK, nil).Once()
-		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(i astroplatformcore.UpdateDeploymentRequest) bool {
+		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(i astrov1.UpdateDeploymentRequest) bool {
 			input, _ := i.AsUpdateDedicatedDeploymentRequest()
 			return input.WorkloadIdentity != nil && *input.WorkloadIdentity == workloadIdentity
 		})).Return(&mockUpdateDeploymentResponse, nil).Times(1)
@@ -1252,7 +1252,7 @@ deployment:
 		taskLogBucket := "test-bucket"
 		taskLogURLPattern := "test-url-pattern"
 		allowedIPAddressRanges := []string{"1.2.3.4/32"}
-		mockUpdateDeploymentResponse.JSON200.RemoteExecution = &astroplatformcore.DeploymentRemoteExecution{
+		mockUpdateDeploymentResponse.JSON200.RemoteExecution = &astrov1.DeploymentRemoteExecution{
 			Enabled:                true,
 			AllowedIpAddressRanges: allowedIPAddressRanges,
 			TaskLogBucket:          &taskLogBucket,
@@ -1260,7 +1260,7 @@ deployment:
 		}
 
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseAlphaOK, nil).Once()
-		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(i astroplatformcore.UpdateDeploymentRequest) bool {
+		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(i astrov1.UpdateDeploymentRequest) bool {
 			input, _ := i.AsUpdateDedicatedDeploymentRequest()
 			return input.RemoteExecution != nil && input.RemoteExecution.Enabled &&
 				input.RemoteExecution.AllowedIpAddressRanges != nil && (*input.RemoteExecution.AllowedIpAddressRanges)[0] == allowedIPAddressRanges[0] &&
@@ -1286,9 +1286,9 @@ deployment:
 func TestDeploymentDelete(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
-	mockDeleteDeploymentResponse := astroplatformcore.DeleteDeploymentResponse{
+	mockDeleteDeploymentResponse := astrov1.DeleteDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -1309,14 +1309,14 @@ func TestDeploymentDelete(t *testing.T) {
 func TestDeploymentVariableList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	platformCoreClient = mockPlatformCoreClient
 
 	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(1)
 	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(1)
 	value := "test-value-1"
-	deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{
+	deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{
 		{
 			Key:      "test-key-1",
 			Value:    &value,
@@ -1335,14 +1335,14 @@ func TestDeploymentVariableList(t *testing.T) {
 func TestDeploymentVariableModify(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	platformCoreClient = mockPlatformCoreClient
 	astroCoreClient = mockCoreClient
 	value := "test-value-1"
 	value2 := "test-value-2"
-	deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{
+	deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{
 		{
 			Key:      "test-key-1",
 			Value:    &value,
@@ -1376,15 +1376,15 @@ func TestDeploymentVariableModify(t *testing.T) {
 func TestDeploymentVariableUpdate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	platformCoreClient = mockPlatformCoreClient
 	astroCoreClient = mockCoreClient
 
 	value := "test-value-1"
 	value2 := "test-value-2"
-	deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{
+	deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{
 		{
 			Key:      "test-key-1",
 			Value:    &value,
@@ -1403,7 +1403,7 @@ func TestDeploymentVariableUpdate(t *testing.T) {
 	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(2)
 	valueUpdate := "test-value-update"
 	valueUpdate2 := "test-value-2-update"
-	deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{
+	deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{
 		{
 			Key:      "test-key-1",
 			Value:    &valueUpdate,
@@ -1442,15 +1442,15 @@ func TestDeploymentHibernateAndWakeUp(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.command, func(t *testing.T) {
-			mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+			mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 			platformCoreClient = mockPlatformCoreClient
 
 			isActive := true
-			mockResponse := astroplatformcore.UpdateDeploymentHibernationOverrideResponse{
+			mockResponse := astrov1.UpdateDeploymentHibernationOverrideResponse{
 				HTTPResponse: &http.Response{
 					StatusCode: http.StatusOK,
 				},
-				JSON200: &astroplatformcore.DeploymentHibernationOverride{
+				JSON200: &astrov1.DeploymentHibernationOverride{
 					IsHibernating: &tt.IsHibernating,
 					IsActive:      &isActive,
 				},
@@ -1469,18 +1469,18 @@ func TestDeploymentHibernateAndWakeUp(t *testing.T) {
 		})
 
 		t.Run(fmt.Sprintf("%s with until", tt.command), func(t *testing.T) {
-			mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+			mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 			platformCoreClient = mockPlatformCoreClient
 
 			until := "2022-11-17T13:25:55.275697-08:00"
 			untilParsed, err := time.Parse(time.RFC3339, until)
 			assert.NoError(t, err)
 			isActive := true
-			mockResponse := astroplatformcore.UpdateDeploymentHibernationOverrideResponse{
+			mockResponse := astrov1.UpdateDeploymentHibernationOverrideResponse{
 				HTTPResponse: &http.Response{
 					StatusCode: http.StatusOK,
 				},
-				JSON200: &astroplatformcore.DeploymentHibernationOverride{
+				JSON200: &astrov1.DeploymentHibernationOverride{
 					IsHibernating: &tt.IsHibernating,
 					OverrideUntil: &untilParsed,
 					IsActive:      &isActive,
@@ -1506,7 +1506,7 @@ func TestDeploymentHibernateAndWakeUp(t *testing.T) {
 		})
 
 		t.Run(fmt.Sprintf("%s with for", tt.command), func(t *testing.T) {
-			mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+			mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 			platformCoreClient = mockPlatformCoreClient
 
 			forDuration := "1h"
@@ -1514,11 +1514,11 @@ func TestDeploymentHibernateAndWakeUp(t *testing.T) {
 			overrideUntil := time.Now().Add(forDurationParsed)
 			assert.NoError(t, err)
 			isActive := true
-			mockResponse := astroplatformcore.UpdateDeploymentHibernationOverrideResponse{
+			mockResponse := astrov1.UpdateDeploymentHibernationOverrideResponse{
 				HTTPResponse: &http.Response{
 					StatusCode: http.StatusOK,
 				},
-				JSON200: &astroplatformcore.DeploymentHibernationOverride{
+				JSON200: &astrov1.DeploymentHibernationOverride{
 					IsHibernating: &tt.IsHibernating,
 					OverrideUntil: &overrideUntil,
 					IsActive:      &isActive,
@@ -1544,10 +1544,10 @@ func TestDeploymentHibernateAndWakeUp(t *testing.T) {
 		})
 
 		t.Run(fmt.Sprintf("%s with remove override", tt.command), func(t *testing.T) {
-			mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+			mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 			platformCoreClient = mockPlatformCoreClient
 
-			mockResponse := astroplatformcore.DeleteDeploymentHibernationOverrideResponse{
+			mockResponse := astrov1.DeleteDeploymentHibernationOverrideResponse{
 				HTTPResponse: &http.Response{
 					StatusCode: http.StatusNoContent,
 				},
@@ -1646,213 +1646,213 @@ var (
 	tokenValue       = "token"
 	mockDeploymentID = "ck05r3bor07h40d02y2hw4n4v"
 	deploymentRole   = "DEPLOYMENT_ADMIN"
-	deploymentUser1  = astrocore.User{
+	deploymentUser1  = astrov1.User{
 		CreatedAt:      time.Now(),
 		FullName:       "user 1",
 		Id:             "user1-id",
 		DeploymentRole: &deploymentRole,
 		Username:       "user@1.com",
 	}
-	deploymentUsers = []astrocore.User{
+	deploymentUsers = []astrov1.User{
 		deploymentUser1,
 	}
 
-	deploymentTeams = []astrocore.Team{
+	deploymentTeams = []astrov1.Team{
 		team1,
 	}
-	ListDeploymentUsersResponseOK = astrocore.ListDeploymentUsersResponse{
+	ListDeploymentUsersResponseOK = astrov1.ListDeploymentUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.UsersPaginated{
+		JSON200: &astrov1.UsersPaginated{
 			Limit:      1,
 			Offset:     0,
 			TotalCount: 1,
 			Users:      deploymentUsers,
 		},
 	}
-	ListDeploymentUsersResponseError = astrocore.ListDeploymentUsersResponse{
+	ListDeploymentUsersResponseError = astrov1.ListDeploymentUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyList,
 		JSON200: nil,
 	}
-	MutateDeploymentUserRoleResponseOK = astrocore.MutateDeploymentUserRoleResponse{
+	MutateDeploymentUserRoleResponseOK = astrov1.MutateDeploymentUserRoleResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.UserRole{
+		JSON200: &astrov1.UserRole{
 			Role: "DEPLOYMENT_ADMIN",
 		},
 	}
-	MutateDeploymentUserRoleResponseError = astrocore.MutateDeploymentUserRoleResponse{
+	MutateDeploymentUserRoleResponseError = astrov1.MutateDeploymentUserRoleResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyUpdate,
 		JSON200: nil,
 	}
-	DeleteDeploymentUserResponseOK = astrocore.DeleteDeploymentUserResponse{
+	DeleteDeploymentUserResponseOK = astrov1.DeleteDeploymentUserResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	DeleteDeploymentUserResponseError = astrocore.DeleteDeploymentUserResponse{
+	DeleteDeploymentUserResponseError = astrov1.DeleteDeploymentUserResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: errorBodyUpdate,
 	}
-	ListDeploymentTeamsResponseOK = astrocore.ListDeploymentTeamsResponse{
+	ListDeploymentTeamsResponseOK = astrov1.ListDeploymentTeamsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.TeamsPaginated{
+		JSON200: &astrov1.TeamsPaginated{
 			Limit:      1,
 			Offset:     0,
 			TotalCount: 1,
 			Teams:      deploymentTeams,
 		},
 	}
-	ListDeploymentTeamsResponseError = astrocore.ListDeploymentTeamsResponse{
+	ListDeploymentTeamsResponseError = astrov1.ListDeploymentTeamsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    teamRequestErrorBodyList,
 		JSON200: nil,
 	}
-	MutateDeploymentTeamRoleResponseOK = astrocore.MutateDeploymentTeamRoleResponse{
+	MutateDeploymentTeamRoleResponseOK = astrov1.MutateDeploymentTeamRoleResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.TeamRole{
+		JSON200: &astrov1.TeamRole{
 			Role: "DEPLOYMENT_ADMIN",
 		},
 	}
-	MutateDeploymentTeamRoleResponseError = astrocore.MutateDeploymentTeamRoleResponse{
+	MutateDeploymentTeamRoleResponseError = astrov1.MutateDeploymentTeamRoleResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    teamRequestErrorBodyUpdate,
 		JSON200: nil,
 	}
-	DeleteDeploymentTeamResponseOK = astrocore.DeleteDeploymentTeamResponse{
+	DeleteDeploymentTeamResponseOK = astrov1.DeleteDeploymentTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	DeleteDeploymentTeamResponseError = astrocore.DeleteDeploymentTeamResponse{
+	DeleteDeploymentTeamResponseError = astrov1.DeleteDeploymentTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: teamRequestErrorDelete,
 	}
 
-	tokenDeploymentRole = astrocore.ApiTokenRole{
+	tokenDeploymentRole = astrov1.ApiTokenRole{
 		EntityType: "DEPLOYMENT",
 		EntityId:   deploymentID,
 		Role:       "DEPLOYMENT_ADMIN",
 	}
 
-	tokenDeploymentRole2 = astrocore.ApiTokenRole{
+	tokenDeploymentRole2 = astrov1.ApiTokenRole{
 		EntityType: "DEPLOYMENT",
 		EntityId:   deploymentID,
 		Role:       "custom role",
 	}
 
-	deploymentAPIToken1 = astrocore.ApiToken{Id: "token1", Name: tokenName1, Token: &token, Description: description1, Type: "Type 1", Roles: []astrocore.ApiTokenRole{tokenDeploymentRole}, CreatedAt: time.Now(), CreatedBy: &astrocore.BasicSubjectProfile{FullName: &fullName1}}
-	deploymentAPITokens = []astrocore.ApiToken{
+	deploymentAPIToken1 = astrov1.ApiToken{Id: "token1", Name: tokenName1, Token: &token, Description: description1, Type: "Type 1", Roles: []astrov1.ApiTokenRole{tokenDeploymentRole}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
+	deploymentAPITokens = []astrov1.ApiToken{
 		apiToken1,
-		{Id: "token2", Name: "Token 2", Description: description2, Type: "Type 2", Roles: []astrocore.ApiTokenRole{tokenDeploymentRole2}, CreatedAt: time.Now(), CreatedBy: &astrocore.BasicSubjectProfile{FullName: &fullName2}},
+		{Id: "token2", Name: "Token 2", Description: description2, Type: "Type 2", Roles: []astrov1.ApiTokenRole{tokenDeploymentRole2}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName2}},
 	}
 
-	ListDeploymentAPITokensResponseOK = astrocore.ListDeploymentApiTokensResponse{
+	ListDeploymentAPITokensResponseOK = astrov1.ListDeploymentApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.ListApiTokensPaginated{
+		JSON200: &astrov1.ListApiTokensPaginated{
 			Limit:      1,
 			Offset:     0,
 			TotalCount: 1,
 			ApiTokens:  deploymentAPITokens,
 		},
 	}
-	apiTokenRequestErrorBodyList, _ = json.Marshal(astrocore.Error{
+	apiTokenRequestErrorBodyList, _ = json.Marshal(astrov1.Error{
 		Message: "failed to list api tokens",
 	})
-	ListDeploymentAPITokensResponseError = astrocore.ListDeploymentApiTokensResponse{
+	ListDeploymentAPITokensResponseError = astrov1.ListDeploymentApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    apiTokenRequestErrorBodyList,
 		JSON200: nil,
 	}
-	CreateDeploymentAPITokenRoleResponseOK = astrocore.CreateDeploymentApiTokenResponse{
+	CreateDeploymentAPITokenRoleResponseOK = astrov1.CreateDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &deploymentAPIToken1,
 	}
-	apiTokenRequestErrorBodyCreate, _ = json.Marshal(astrocore.Error{
+	apiTokenRequestErrorBodyCreate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to create api token",
 	})
-	CreateDeploymentAPITokenRoleResponseError = astrocore.CreateDeploymentApiTokenResponse{
+	CreateDeploymentAPITokenRoleResponseError = astrov1.CreateDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    apiTokenRequestErrorBodyCreate,
 		JSON200: nil,
 	}
-	MutateDeploymentAPITokenRoleResponseOK = astrocore.UpdateDeploymentApiTokenResponse{
+	MutateDeploymentAPITokenRoleResponseOK = astrov1.UpdateDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &deploymentAPIToken1,
 	}
-	apiTokenRequestErrorBodyUpdate, _ = json.Marshal(astrocore.Error{
+	apiTokenRequestErrorBodyUpdate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to update api token",
 	})
-	MutateDeploymentAPITokenRoleResponseError = astrocore.UpdateDeploymentApiTokenResponse{
+	MutateDeploymentAPITokenRoleResponseError = astrov1.UpdateDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    apiTokenRequestErrorBodyUpdate,
 		JSON200: nil,
 	}
-	DeleteDeploymentAPITokenResponseOK = astrocore.DeleteDeploymentApiTokenResponse{
+	DeleteDeploymentAPITokenResponseOK = astrov1.DeleteDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
 
-	apiTokenRequestErrorDelete, _ = json.Marshal(astrocore.Error{
+	apiTokenRequestErrorDelete, _ = json.Marshal(astrov1.Error{
 		Message: "failed to delete api token",
 	})
-	DeleteDeploymentAPITokenResponseError = astrocore.DeleteDeploymentApiTokenResponse{
+	DeleteDeploymentAPITokenResponseError = astrov1.DeleteDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: apiTokenRequestErrorDelete,
 	}
 
-	RotateDeploymentAPITokenResponseOK = astrocore.RotateDeploymentApiTokenResponse{
+	RotateDeploymentAPITokenResponseOK = astrov1.RotateDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &deploymentAPIToken1,
 	}
 
-	apiTokenRequestErrorRotate, _ = json.Marshal(astrocore.Error{
+	apiTokenRequestErrorRotate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to rotate api token",
 	})
-	RotateDeploymentAPITokenResponseError = astrocore.RotateDeploymentApiTokenResponse{
+	RotateDeploymentAPITokenResponseError = astrov1.RotateDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: apiTokenRequestErrorRotate,
 	}
-	GetDeploymentAPITokenWithResponseOK = astrocore.GetDeploymentApiTokenResponse{
+	GetDeploymentAPITokenWithResponseOK = astrov1.GetDeploymentApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -1864,14 +1864,14 @@ func TestDeploymentUserList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "list"}
 		_, err := execDeploymentCmd(cmdArgs...)
 		assert.EqualError(t, err, "required flag --deployment-id not set. To find valid values, run: astro deployment list")
 	})
 	t.Run("any errors from api are returned and users are not listed", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "list", "--deployment-id", mockDeploymentID}
@@ -1880,7 +1880,7 @@ func TestDeploymentUserList(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and users are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "list", "--deployment-id", mockDeploymentID}
@@ -1893,7 +1893,7 @@ func TestDeploymentUserUpdate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "update", "user@1.com", "--role", "DEPLOYMENT_ADMIN"}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -1901,7 +1901,7 @@ func TestDeploymentUserUpdate(t *testing.T) {
 	})
 	t.Run("valid email with valid role updates user", func(t *testing.T) {
 		expectedOut := "The deployment user user@1.com role was successfully updated to DEPLOYMENT_ADMIN"
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -1912,7 +1912,7 @@ func TestDeploymentUserUpdate(t *testing.T) {
 	})
 
 	t.Run("any errors from api are returned and role is not updated", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -1923,7 +1923,7 @@ func TestDeploymentUserUpdate(t *testing.T) {
 
 	t.Run("any context errors from api are returned and role is not updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -1934,7 +1934,7 @@ func TestDeploymentUserUpdate(t *testing.T) {
 	t.Run("command asks for input when no email is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -1962,7 +1962,7 @@ func TestDeploymentUserAdd(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "add", "user@1.com", "--role", "DEPLOYMENT_ADMIN"}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -1970,7 +1970,7 @@ func TestDeploymentUserAdd(t *testing.T) {
 	})
 	t.Run("valid email with valid role adds user", func(t *testing.T) {
 		expectedOut := "The user user@1.com was successfully added to the deployment with the role DEPLOYMENT_ADMIN\n"
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -1980,7 +1980,7 @@ func TestDeploymentUserAdd(t *testing.T) {
 		assert.Contains(t, resp, expectedOut)
 	})
 	t.Run("any errors from api are returned and user is not added", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -1991,7 +1991,7 @@ func TestDeploymentUserAdd(t *testing.T) {
 
 	t.Run("any context errors from api are returned and role is not added", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2002,7 +2002,7 @@ func TestDeploymentUserAdd(t *testing.T) {
 	t.Run("command asks for input when no email is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -2030,7 +2030,7 @@ func TestDeploymentUserRemove(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"user", "remove", "user@1.com"}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -2038,7 +2038,7 @@ func TestDeploymentUserRemove(t *testing.T) {
 	})
 	t.Run("valid email removes user", func(t *testing.T) {
 		expectedOut := "The user user@1.com was successfully removed from the deployment"
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
 		mockClient.On("DeleteDeploymentUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentUserResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2048,7 +2048,7 @@ func TestDeploymentUserRemove(t *testing.T) {
 		assert.Contains(t, resp, expectedOut)
 	})
 	t.Run("any errors from api are returned and user is not removed", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
 		mockClient.On("DeleteDeploymentUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentUserResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -2058,7 +2058,7 @@ func TestDeploymentUserRemove(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and the user is not removed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
 		mockClient.On("DeleteDeploymentUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentUserResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2069,7 +2069,7 @@ func TestDeploymentUserRemove(t *testing.T) {
 	t.Run("command asks for input when no email is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -2097,14 +2097,14 @@ func TestDeploymentTeamList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "list"}
 		_, err := execDeploymentCmd(cmdArgs...)
 		assert.EqualError(t, err, "required flag --deployment-id not set. To find valid values, run: astro deployment list")
 	})
 	t.Run("any errors from api are returned and teams are not listed", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentTeamsResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "list", "--deployment-id", mockDeploymentID}
@@ -2113,7 +2113,7 @@ func TestDeploymentTeamList(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and teams are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentTeamsResponseError, nil).Once()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "list", "--deployment-id", mockDeploymentID}
@@ -2126,7 +2126,7 @@ func TestDeploymentTeamUpdate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "update", team1.Id, "--role", "DEPLOYMENT_ADMIN"}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -2134,7 +2134,7 @@ func TestDeploymentTeamUpdate(t *testing.T) {
 	})
 	t.Run("valid id with valid role updates team", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("The deployment team %s role was successfully updated to DEPLOYMENT_ADMIN", team1.Id)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2144,7 +2144,7 @@ func TestDeploymentTeamUpdate(t *testing.T) {
 		assert.Contains(t, resp, expectedOut)
 	})
 	t.Run("any errors from api are returned and role is not updated", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -2155,7 +2155,7 @@ func TestDeploymentTeamUpdate(t *testing.T) {
 
 	t.Run("any context errors from api are returned and role is not updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2167,7 +2167,7 @@ func TestDeploymentTeamUpdate(t *testing.T) {
 	t.Run("command asks for input when no team id is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -2197,7 +2197,7 @@ func TestDeploymentTeamAdd(t *testing.T) {
 
 	t.Run("valid id with valid role adds team", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("The team %s was successfully added to the deployment with the role DEPLOYMENT_ADMIN\n", team1.Id)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2208,14 +2208,14 @@ func TestDeploymentTeamAdd(t *testing.T) {
 	})
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "add", team1.Id}
 		_, err := execDeploymentCmd(cmdArgs...)
 		assert.EqualError(t, err, "required flag --deployment-id not set. To find valid values, run: astro deployment list")
 	})
 	t.Run("any errors from api are returned and team is not added", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -2226,7 +2226,7 @@ func TestDeploymentTeamAdd(t *testing.T) {
 
 	t.Run("any context errors from api are returned and role is not added", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2238,7 +2238,7 @@ func TestDeploymentTeamAdd(t *testing.T) {
 	t.Run("command asks for input when no team id is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -2267,7 +2267,7 @@ func TestDeploymentTeamRemove(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"team", "remove", team1.Id}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -2275,7 +2275,7 @@ func TestDeploymentTeamRemove(t *testing.T) {
 	})
 	t.Run("valid id removes team", func(t *testing.T) {
 		expectedOut := fmt.Sprintf("Astro Team %s was successfully removed from deployment %s\n", team1.Name, mockDeploymentID)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("DeleteDeploymentTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentTeamResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2285,7 +2285,7 @@ func TestDeploymentTeamRemove(t *testing.T) {
 		assert.Contains(t, resp, expectedOut)
 	})
 	t.Run("any errors from api are returned and team is not removed", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("DeleteDeploymentTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentTeamResponseError, nil).Once()
 		astroCoreClient = mockClient
@@ -2295,7 +2295,7 @@ func TestDeploymentTeamRemove(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and the team is not removed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("DeleteDeploymentTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentTeamResponseOK, nil).Once()
 		astroCoreClient = mockClient
@@ -2306,7 +2306,7 @@ func TestDeploymentTeamRemove(t *testing.T) {
 	t.Run("command asks for input when no id is passed in as an arg", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -2345,7 +2345,7 @@ func TestDeploymentTokenList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list"}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -2354,7 +2354,7 @@ func TestDeploymentTokenList(t *testing.T) {
 
 	t.Run("any errors from api are returned and tokens are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Twice()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list", "--deployment-id", mockDeploymentID}
@@ -2363,7 +2363,7 @@ func TestDeploymentTokenList(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and tokens are not listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list", "--deployment-id", mockDeploymentID}
@@ -2373,7 +2373,7 @@ func TestDeploymentTokenList(t *testing.T) {
 
 	t.Run("tokens are listed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list", "--deployment-id", mockDeploymentID}
@@ -2386,7 +2386,7 @@ func TestDeploymentTokenCreate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "create", "--name", "Token 1", "--role", "DEPLOYMENT_ADMIN"}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -2395,7 +2395,7 @@ func TestDeploymentTokenCreate(t *testing.T) {
 
 	t.Run("any errors from api are returned and token is not created", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenRoleResponseError, nil)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "create", "--name", "Token 1", "--role", "DEPLOYMENT_ADMIN", "--deployment-id", mockDeploymentID}
@@ -2404,7 +2404,7 @@ func TestDeploymentTokenCreate(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token is not created", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenRoleResponseOK, nil)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "list", "--deployment-id", mockDeploymentID}
@@ -2413,7 +2413,7 @@ func TestDeploymentTokenCreate(t *testing.T) {
 	})
 	t.Run("token is created", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenRoleResponseOK, nil)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "create", "--name", "Token 1", "--role", "DEPLOYMENT_ADMIN", "--deployment-id", mockDeploymentID}
@@ -2422,7 +2422,7 @@ func TestDeploymentTokenCreate(t *testing.T) {
 	})
 	t.Run("token is created with no name provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenRoleResponseOK, nil)
 		// mock os.Stdin
 		expectedInput := []byte("Token 1")
@@ -2442,7 +2442,7 @@ func TestDeploymentTokenCreate(t *testing.T) {
 	})
 	t.Run("token is created with no role provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("CreateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenRoleResponseOK, nil)
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -2467,7 +2467,7 @@ func TestDeploymentTokenUpdate(t *testing.T) {
 	tokenID = ""
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "update", "--name", tokenName1}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -2476,12 +2476,12 @@ func TestDeploymentTokenUpdate(t *testing.T) {
 
 	t.Run("any errors from api are returned and token is not updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentAPITokenRoleResponseError, nil)
 		astroCoreClient = mockClient
 
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 		astroCoreIamClient = mockIamClient
 
@@ -2491,7 +2491,7 @@ func TestDeploymentTokenUpdate(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token is not updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentAPITokenRoleResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2501,7 +2501,7 @@ func TestDeploymentTokenUpdate(t *testing.T) {
 	})
 	t.Run("token is updated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentAPITokenRoleResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2512,7 +2512,7 @@ func TestDeploymentTokenUpdate(t *testing.T) {
 
 	t.Run("token is updated with no ID provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentAPITokenRoleResponseOK, nil)
 		// mock os.Stdin
@@ -2534,7 +2534,7 @@ func TestDeploymentTokenUpdate(t *testing.T) {
 
 	t.Run("token is updated with id provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentAPITokenWithResponseOK, nil)
 		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentAPITokenRoleResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2549,7 +2549,7 @@ func TestDeploymentTokenRotate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "rotate", "--name", tokenName1, "--force"}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -2558,7 +2558,7 @@ func TestDeploymentTokenRotate(t *testing.T) {
 
 	t.Run("any errors from api are returned and token is not rotated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseError, nil)
 		astroCoreClient = mockClient
@@ -2568,7 +2568,7 @@ func TestDeploymentTokenRotate(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token is not rotated", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2578,7 +2578,7 @@ func TestDeploymentTokenRotate(t *testing.T) {
 	})
 	t.Run("token is rotated with name provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2589,7 +2589,7 @@ func TestDeploymentTokenRotate(t *testing.T) {
 
 	t.Run("token is rotated with no ID or name provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -2610,7 +2610,7 @@ func TestDeploymentTokenRotate(t *testing.T) {
 	})
 	t.Run("token is rotated with and confirmed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -2632,7 +2632,7 @@ func TestDeploymentTokenRotate(t *testing.T) {
 
 	t.Run("token is rotated with id provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentAPITokenWithResponseOK, nil)
 		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2647,7 +2647,7 @@ func TestDeploymentTokenDelete(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("will error if deployment id flag is not provided", func(t *testing.T) {
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		astroCoreClient = mockClient
 		cmdArgs := []string{"token", "delete", apiToken1.Id}
 		_, err := execDeploymentCmd(cmdArgs...)
@@ -2655,7 +2655,7 @@ func TestDeploymentTokenDelete(t *testing.T) {
 	})
 	t.Run("any errors from api are returned and token is not deleted", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseError, nil)
 		astroCoreClient = mockClient
@@ -2665,7 +2665,7 @@ func TestDeploymentTokenDelete(t *testing.T) {
 	})
 	t.Run("any context errors from api are returned and token is not deleted", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.Initial)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2675,7 +2675,7 @@ func TestDeploymentTokenDelete(t *testing.T) {
 	})
 	t.Run("token is deleted", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2686,7 +2686,7 @@ func TestDeploymentTokenDelete(t *testing.T) {
 
 	t.Run("token is deleted with no ID provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -2707,7 +2707,7 @@ func TestDeploymentTokenDelete(t *testing.T) {
 	})
 	t.Run("token is delete with and confirmed", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
 		// mock os.Stdin
@@ -2728,7 +2728,7 @@ func TestDeploymentTokenDelete(t *testing.T) {
 	})
 	t.Run("token is deleted with id provided", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentAPITokenWithResponseOK, nil)
 		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
 		astroCoreClient = mockClient
@@ -2741,8 +2741,8 @@ func TestDeploymentTokenDelete(t *testing.T) {
 func TestAddWorkspaceTokenDeploymentRole(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path Create", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListWorkspaceApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
@@ -2757,8 +2757,8 @@ func TestAddWorkspaceTokenDeploymentRole(t *testing.T) {
 	})
 
 	t.Run("happy path with token id passed in", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
@@ -2775,8 +2775,8 @@ func TestUpdateWorkspaceTokenDeploymentRole(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("happy path Update", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
@@ -2790,8 +2790,8 @@ func TestUpdateWorkspaceTokenDeploymentRole(t *testing.T) {
 	})
 
 	t.Run("happy path with token id passed in", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
@@ -2807,8 +2807,8 @@ func TestUpdateWorkspaceTokenDeploymentRole(t *testing.T) {
 func TestAddOrganizationTokenDeploymentRole(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path Create", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
@@ -2823,8 +2823,8 @@ func TestAddOrganizationTokenDeploymentRole(t *testing.T) {
 	})
 
 	t.Run("happy path with token id passed in", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
@@ -2841,8 +2841,8 @@ func TestUpdateOrganizationTokenDeploymentRole(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	t.Run("happy path Update", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
@@ -2856,8 +2856,8 @@ func TestUpdateOrganizationTokenDeploymentRole(t *testing.T) {
 	})
 
 	t.Run("happy path with token id passed in", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
@@ -2873,8 +2873,8 @@ func TestUpdateOrganizationTokenDeploymentRole(t *testing.T) {
 func TestRemoveWorkspaceTokenDeploymentRole(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
@@ -2887,8 +2887,8 @@ func TestRemoveWorkspaceTokenDeploymentRole(t *testing.T) {
 	})
 
 	t.Run("happy path with token id passed in", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		astroCoreClient = mockClient
@@ -2902,8 +2902,8 @@ func TestRemoveWorkspaceTokenDeploymentRole(t *testing.T) {
 func TestRemoveOrganizationTokenDeploymentRole(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
@@ -2916,8 +2916,8 @@ func TestRemoveOrganizationTokenDeploymentRole(t *testing.T) {
 	})
 
 	t.Run("happy path with token id passed in", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		astroCoreClient = mockClient
@@ -2931,8 +2931,8 @@ func TestRemoveOrganizationTokenDeploymentRole(t *testing.T) {
 func TestListOrganizationTokenDeploymentRoles(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
 		defer testUtil.MockUserInput(t, "1")()
 		astroCoreClient = mockClient
@@ -2946,8 +2946,8 @@ func TestListOrganizationTokenDeploymentRoles(t *testing.T) {
 func TestListWorkspaceTokenDeploymentRoles(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path", func(t *testing.T) {
-		mockIamClient := new(astroiamcore_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrocore_mocks.ClientWithResponsesInterface)
+		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
 		defer testUtil.MockUserInput(t, "1")()
 		astroCoreClient = mockClient

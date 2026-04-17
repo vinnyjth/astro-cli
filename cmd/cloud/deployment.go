@@ -11,8 +11,7 @@ import (
 	"github.com/spf13/pflag"
 
 	airflowversions "github.com/astronomer/astro-cli/airflow_versions"
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	"github.com/astronomer/astro-cli/cloud/deployment"
 	"github.com/astronomer/astro-cli/cloud/deployment/fromfile"
 	"github.com/astronomer/astro-cli/cloud/organization"
@@ -791,16 +790,16 @@ func deploymentCreate(cmd *cobra.Command, _ []string, out io.Writer) error { //n
 	if deploymentCreateEnforceCD {
 		cicdEnforcement = enable
 	}
-	var coreDeploymentType astroplatformcore.DeploymentType
+	var coreDeploymentType astrov1.DeploymentType
 	if deploymentType == standard || deploymentType == fromfile.HostedStandard || deploymentType == fromfile.HostedShared {
-		coreDeploymentType = astroplatformcore.DeploymentTypeSTANDARD
+		coreDeploymentType = astrov1.DeploymentTypeSTANDARD
 	}
 	if deploymentType == dedicated || deploymentType == fromfile.HostedDedicated {
-		coreDeploymentType = astroplatformcore.DeploymentTypeDEDICATED
+		coreDeploymentType = astrov1.DeploymentTypeDEDICATED
 	}
 
 	if !organization.IsOrgHosted() {
-		coreDeploymentType = astroplatformcore.DeploymentTypeHYBRID
+		coreDeploymentType = astrov1.DeploymentTypeHYBRID
 	}
 	// request is to create from a file
 	if inputFile != "" {
@@ -836,7 +835,7 @@ func deploymentCreate(cmd *cobra.Command, _ []string, out io.Writer) error { //n
 
 	// validate cloudProvider
 	if cloudProvider != "" {
-		if !isValidCloudProvider(astrocore.SharedClusterCloudProvider(cloudProvider)) {
+		if !isValidCloudProvider(astrov1.ClusterCloudProvider(cloudProvider)) {
 			return fmt.Errorf("%s is %w", cloudProvider, errInvalidCloudProvider)
 		}
 	}
@@ -905,7 +904,7 @@ func deploymentUpdate(cmd *cobra.Command, args []string, out io.Writer) error { 
 		deploymentID = args[0]
 	}
 
-	return deployment.Update(deploymentID, label, ws, description, deploymentName, dagDeploy, executor, schedulerSize, highAvailability, developmentMode, cicdEnforcement, defaultTaskPodCPU, defaultTaskPodMemory, resourceQuotaCPU, resourceQuotaMemory, workloadIdentity, updateSchedulerAU, updateSchedulerReplicas, []astroplatformcore.WorkerQueueRequest{}, []astroplatformcore.HybridWorkerQueueRequest{}, []astroplatformcore.DeploymentEnvironmentVariableRequest{}, allowedIPAddressRanges, taskLogBucket, taskLogURLPattern, forceUpdate, astroCoreClient, platformCoreClient)
+	return deployment.Update(deploymentID, label, ws, description, deploymentName, dagDeploy, executor, schedulerSize, highAvailability, developmentMode, cicdEnforcement, defaultTaskPodCPU, defaultTaskPodMemory, resourceQuotaCPU, resourceQuotaMemory, workloadIdentity, updateSchedulerAU, updateSchedulerReplicas, []astrov1.WorkerQueueRequest{}, []astrov1.HybridWorkerQueueRequest{}, []astrov1.DeploymentEnvironmentVariableRequest{}, allowedIPAddressRanges, taskLogBucket, taskLogURLPattern, forceUpdate, astroCoreClient, platformCoreClient)
 }
 
 func validateCICD() error {
@@ -1008,8 +1007,8 @@ func deploymentOverrideHibernation(cmd *cobra.Command, args []string, isHibernat
 }
 
 // isValidCloudProvider returns true for valid CloudProvider values and false if not.
-func isValidCloudProvider(cloudProvider astrocore.SharedClusterCloudProvider) bool {
-	return cloudProvider == astrocore.SharedClusterCloudProviderGcp || cloudProvider == astrocore.SharedClusterCloudProviderAws || cloudProvider == astrocore.SharedClusterCloudProviderAzure
+func isValidCloudProvider(cloudProvider astrov1.ClusterCloudProvider) bool {
+	return cloudProvider == astrov1.ClusterCloudProviderGCP || cloudProvider == astrov1.ClusterCloudProviderAWS || cloudProvider == astrov1.ClusterCloudProviderAZURE
 }
 
 func addDeploymentUser(cmd *cobra.Command, args []string, out io.Writer) error {
@@ -1490,9 +1489,7 @@ func listOrganizationTokensInDeployment(cmd *cobra.Command, out io.Writer) error
 	// if an id was provided in the args we use it
 
 	cmd.SilenceUsage = true
-	tokenTypes := []astrocore.ListDeploymentApiTokensParamsTokenTypes{
-		"ORGANIZATION",
-	}
+	tokenTypes := []deployment.DeploymentTokenType{deployment.DeploymentTokenTypeORGANIZATION}
 	return deployment.ListTokens(astroCoreClient, deploymentID, &tokenTypes, out)
 }
 
@@ -1503,9 +1500,7 @@ func listWorkspaceTokensInDeployment(cmd *cobra.Command, out io.Writer) error {
 	// if an id was provided in the args we use it
 
 	cmd.SilenceUsage = true
-	tokenTypes := []astrocore.ListDeploymentApiTokensParamsTokenTypes{
-		"WORKSPACE",
-	}
+	tokenTypes := []deployment.DeploymentTokenType{deployment.DeploymentTokenTypeWORKSPACE}
 	return deployment.ListTokens(astroCoreClient, deploymentID, &tokenTypes, out)
 }
 

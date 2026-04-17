@@ -7,8 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	cloudAuth "github.com/astronomer/astro-cli/cloud/auth"
 	"github.com/astronomer/astro-cli/config"
 	"github.com/astronomer/astro-cli/context"
@@ -28,7 +27,7 @@ var (
 )
 
 // newLoginCommand is a top-level alias for "astro auth login" kept for backward compatibility.
-func newLoginCommand(coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer) *cobra.Command {
+func newLoginCommand(coreClient, platformCoreClient astrov1.CoreClient, out io.Writer) *cobra.Command {
 	cmd := newAuthLoginCommand(coreClient, platformCoreClient, out)
 	cmd.Long = "Authenticate to Astro or Astro Private Cloud. This is an alias for 'astro auth login'."
 	return cmd
@@ -41,7 +40,7 @@ func newLogoutCommand(out io.Writer) *cobra.Command {
 	return cmd
 }
 
-func login(cmd *cobra.Command, args []string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer) error {
+func login(cmd *cobra.Command, args []string, coreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
 	// Silence Usage as we have now validated command input
 	cmd.SilenceUsage = true
 
@@ -91,7 +90,7 @@ func logout(cmd *cobra.Command, args []string, out io.Writer) error {
 	return nil
 }
 
-func newAuthRootCmd(coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer) *cobra.Command {
+func newAuthRootCmd(coreClient, platformCoreClient astrov1.CoreClient, out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "auth",
 		Short: "Manage authentication to Astronomer",
@@ -105,7 +104,7 @@ func newAuthRootCmd(coreClient astrocore.CoreClient, platformCoreClient astropla
 	return cmd
 }
 
-func newAuthLoginCommand(coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer) *cobra.Command {
+func newAuthLoginCommand(coreClient, platformCoreClient astrov1.CoreClient, out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login [BASEDOMAIN]",
 		Short: "Log in to Astronomer",

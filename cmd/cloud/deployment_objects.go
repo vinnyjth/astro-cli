@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	airflowversions "github.com/astronomer/astro-cli/airflow_versions"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	"github.com/astronomer/astro-cli/cloud/deployment"
 	"github.com/astronomer/astro-cli/cloud/deployment/inspect"
 )
@@ -770,7 +770,7 @@ func deploymentPoolCopy(cmd *cobra.Command, out io.Writer) error {
 	return deployment.CopyPool(fromAirflowURL, toAirflowURL, airflowAPIClient, out)
 }
 
-func getAirflowURL(depl *astroplatformcore.Deployment) (string, error) {
+func getAirflowURL(depl *astrov1.Deployment) (string, error) {
 	value, err := inspect.ReturnSpecifiedValue(depl, webserverURLField, platformCoreClient)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to find a deployments airflow webserver URL")

@@ -12,7 +12,9 @@ import (
 )
 
 const (
-	// TelemetryAPIURL is the telemetry API endpoint
+	// TelemetryAPIURL is the telemetry API endpoint.
+	// TODO(v1-migration): migrate to a v1 equivalent once the server exposes one.
+	// No v1 telemetry route exists in apps/core/docs today.
 	TelemetryAPIURL = "https://api.astronomer.io/v1alpha1/telemetry"
 
 	// Environment variable to disable telemetry

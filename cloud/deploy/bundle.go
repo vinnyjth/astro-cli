@@ -10,8 +10,7 @@ import (
 	"time"
 
 	airflowversions "github.com/astronomer/astro-cli/airflow_versions"
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	"github.com/astronomer/astro-cli/cloud/deployment"
 	"github.com/astronomer/astro-cli/config"
 	"github.com/astronomer/astro-cli/pkg/fileutil"
@@ -27,8 +26,8 @@ type DeployBundleInput struct {
 	Description        string
 	Wait               bool
 	WaitTime           time.Duration
-	PlatformCoreClient astroplatformcore.CoreClient
-	CoreClient         astrocore.CoreClient
+	PlatformCoreClient astrov1.CoreClient
+	CoreClient         astrov1.CoreClient
 }
 
 func DeployBundle(input *DeployBundleInput) error {
@@ -54,7 +53,7 @@ func DeployBundle(input *DeployBundleInput) error {
 	}
 
 	// Check if git metadata is enabled (default: true)
-	var deployGit *astrocore.DeployGit
+	var deployGit *deployGitMetadata
 	var commitMessage string
 	if config.CFG.DeployGitMetadata.GetBool() {
 		deployGit, commitMessage = retrieveLocalGitMetadata(input.BundlePath)
@@ -108,8 +107,8 @@ type DeleteBundleInput struct {
 	Description        string
 	Wait               bool
 	WaitTime           time.Duration
-	CoreClient         astrocore.CoreClient
-	PlatformCoreClient astroplatformcore.CoreClient
+	CoreClient         astrov1.CoreClient
+	PlatformCoreClient astrov1.CoreClient
 }
 
 func DeleteBundle(input *DeleteBundleInput) error {
@@ -245,60 +244,64 @@ func UploadBundle(tarDirPath, bundlePath, uploadURL string, prependBaseDir bool,
 	return versionID, nil
 }
 
-func createBundleDeploy(organizationID string, input *DeployBundleInput, deployGit *astrocore.DeployGit, coreClient astrocore.CoreClient) (*astrocore.Deploy, error) {
-	request := astrocore.CreateDeployRequest{
+func createBundleDeploy(organizationID string, input *DeployBundleInput, deployGit *deployGitMetadata, coreClient astrov1.CoreClient) (*astrov1.Deploy, error) {
+	request := astrov1.CreateDeployRequest{
 		Description:     &input.Description,
-		Type:            astrocore.CreateDeployRequestTypeBUNDLE,
+		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
 		BundleMountPath: &input.MountPath,
 		BundleType:      &input.BundleType,
 	}
-	if deployGit != nil {
-		request.Git = &astrocore.CreateDeployGitRequest{
-			Provider:   astrocore.CreateDeployGitRequestProvider(deployGit.Provider),
-			Account:    deployGit.Account,
-			Repo:       deployGit.Repo,
-			Path:       deployGit.Path,
-			Branch:     deployGit.Branch,
-			CommitSha:  deployGit.CommitSha,
-			CommitUrl:  deployGit.CommitUrl,
-			AuthorName: deployGit.AuthorName,
-		}
-	}
+	// TODO(v1-migration): re-attach git metadata once v1 CreateDeployRequest supports it.
+	_ = deployGit
 	resp, err := coreClient.CreateDeployWithResponse(context.Background(), organizationID, input.DeploymentID, request)
 	if err != nil {
 		return nil, err
 	}
-	err = astrocore.NormalizeAPIError(resp.HTTPResponse, resp.Body)
+	err = astrov1.NormalizeAPIError(resp.HTTPResponse, resp.Body)
 	if err != nil {
 		return nil, err
 	}
 	return resp.JSON200, nil
 }
 
-func finalizeBundleDeploy(organizationID, deploymentID, deployID, tarballVersion string, coreClient astrocore.CoreClient) error {
-	request := astrocore.UpdateDeployRequest{
+func finalizeBundleDeploy(organizationID, deploymentID, deployID, tarballVersion string, coreClient astrov1.CoreClient) error {
+	request := astrov1.FinalizeDeployRequest{
 		BundleTarballVersion: &tarballVersion,
 	}
-	resp, err := coreClient.UpdateDeployWithResponse(context.Background(), organizationID, deploymentID, deployID, request)
+	resp, err := coreClient.FinalizeDeployWithResponse(context.Background(), organizationID, deploymentID, deployID, request)
 	if err != nil {
 		return err
 	}
-	err = astrocore.NormalizeAPIError(resp.HTTPResponse, resp.Body)
+	err = astrov1.NormalizeAPIError(resp.HTTPResponse, resp.Body)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
+// deployGitMetadata holds git metadata retrieved from the local repository.
+// TODO(v1-migration): this used to map to astrov1alpha1.DeployGit and was sent on CreateDeploy.
+// v1 has no git-metadata schema yet; keep the struct local so commit-message extraction still works.
+type deployGitMetadata struct {
+	Provider   string
+	Account    string
+	Repo       string
+	Path       *string
+	Branch     string
+	CommitSha  string
+	CommitURL  string
+	AuthorName *string
+}
+
 // retrieveLocalGitMetadata retrieves git metadata from the local repository for deploy tracking.
 // Returns nil and empty string if the repository has uncommitted changes or if git metadata cannot be retrieved.
-func retrieveLocalGitMetadata(bundlePath string) (deployGit *astrocore.DeployGit, commitMessage string) {
+func retrieveLocalGitMetadata(bundlePath string) (deployGit *deployGitMetadata, commitMessage string) {
 	if git.HasUncommittedChanges(bundlePath) {
 		fmt.Println("Local repository has uncommitted changes, skipping Git metadata retrieval")
 		return nil, ""
 	}
 
-	deployGit = &astrocore.DeployGit{}
+	deployGit = &deployGitMetadata{}
 
 	// get the remote repository details, assume the remote is named "origin"
 	repoURL, err := git.GetRemoteRepository(bundlePath, "origin")
@@ -308,7 +311,7 @@ func retrieveLocalGitMetadata(bundlePath string) (deployGit *astrocore.DeployGit
 	}
 	switch repoURL.Host {
 	case "github.com":
-		deployGit.Provider = astrocore.DeployGitProviderGITHUB
+		deployGit.Provider = "GITHUB"
 	default:
 		logger.Debugf("Unsupported Git provider, skipping Git metadata retrieval: %s", repoURL.Host)
 		return nil, ""
@@ -354,7 +357,7 @@ func retrieveLocalGitMetadata(bundlePath string) (deployGit *astrocore.DeployGit
 	// derive the remote URL of the local commit
 	switch repoURL.Host {
 	case "github.com":
-		deployGit.CommitUrl = fmt.Sprintf("https://%s/%s/%s/commit/%s", repoURL.Host, deployGit.Account, deployGit.Repo, sha)
+		deployGit.CommitURL = fmt.Sprintf("https://%s/%s/%s/commit/%s", repoURL.Host, deployGit.Account, deployGit.Repo, sha)
 	default:
 		logger.Debugf("Unsupported Git provider, skipping Git metadata retrieval: %s", repoURL.Host)
 		return nil, ""

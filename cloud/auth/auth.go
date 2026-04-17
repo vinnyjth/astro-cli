@@ -15,9 +15,7 @@ import (
 	"github.com/pkg/browser"
 	"github.com/pkg/errors"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	"github.com/astronomer/astro-cli/cloud/platformclient"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	"github.com/astronomer/astro-cli/cloud/workspace"
 	"github.com/astronomer/astro-cli/config"
 	"github.com/astronomer/astro-cli/context"
@@ -30,8 +28,6 @@ import (
 )
 
 const (
-	authConfigEndpoint = "private/v1alpha1/cli/auth-config"
-
 	cliChooseWorkspace     = "Please choose a workspace:"
 	cliSetWorkspaceExample = "\nNo default workspace detected, you can list workspaces with \n\tastro workspace list\nand set your default workspace with \n\tastro workspace switch [WORKSPACEID]\n\n"
 
@@ -240,44 +236,44 @@ func (a *Authenticator) authDeviceLogin(authConfig Config, shouldDisplayLoginLin
 	return res, nil
 }
 
-func switchToLastUsedWorkspace(c *config.Context, workspaces []astrocore.Workspace) (astrocore.Workspace, bool, error) {
+func switchToLastUsedWorkspace(c *config.Context, workspaces []astrov1.Workspace) (astrov1.Workspace, bool, error) {
 	if c.LastUsedWorkspace != "" {
 		for i := range workspaces {
 			if c.LastUsedWorkspace == workspaces[i].Id {
 				err := c.SetContextKey("workspace", workspaces[i].Id)
 				if err != nil {
-					return astrocore.Workspace{}, false, err
+					return astrov1.Workspace{}, false, err
 				}
 				return workspaces[i], true, nil
 			}
 		}
 	}
-	return astrocore.Workspace{}, false, nil
+	return astrov1.Workspace{}, false, nil
 }
 
 // check client status after a successfully login
-func CheckUserSession(c *config.Context, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer) error {
+func CheckUserSession(c *config.Context, coreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
 	// fetch self user based on token
 	// we set CreateIfNotExist to true so we always create astro user when a successfully login
 	createIfNotExist := true
-	selfResp, err := coreClient.GetSelfUserWithResponse(http_context.Background(), &astrocore.GetSelfUserParams{
+	selfResp, err := coreClient.GetSelfUserWithResponse(http_context.Background(), &astrov1.GetSelfUserParams{
 		CreateIfNotExist: &createIfNotExist,
 	})
 	if err != nil {
 		return err
 	}
-	err = astrocore.NormalizeAPIError(selfResp.HTTPResponse, selfResp.Body)
+	err = astrov1.NormalizeAPIError(selfResp.HTTPResponse, selfResp.Body)
 	if err != nil {
 		return err
 	}
 	activeOrgID := c.Organization
 	// fetch all orgs that the user can access
-	organizationListParams := &astroplatformcore.ListOrganizationsParams{}
+	organizationListParams := &astrov1.ListOrganizationsParams{}
 	orgsResp, err := platformCoreClient.ListOrganizationsWithResponse(http_context.Background(), organizationListParams)
 	if err != nil {
 		return err
 	}
-	err = platformclient.NormalizeAPIError(orgsResp.HTTPResponse, orgsResp.Body)
+	err = astrov1.NormalizeAPIError(orgsResp.HTTPResponse, orgsResp.Body)
 	if err != nil {
 		return err
 	}
@@ -341,7 +337,7 @@ func CheckUserSession(c *config.Context, coreClient astrocore.CoreClient, platfo
 }
 
 // Login handles authentication to astronomer api and registry
-func Login(domain, token string, coreClient astrocore.CoreClient, platformCoreClient astroplatformcore.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+func Login(domain, token string, coreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 	var res Result
 	domain = domainutil.FormatDomain(domain)
 	authConfig, err := FetchDomainAuthConfig(domain)
@@ -433,7 +429,7 @@ func FetchDomainAuthConfig(domain string) (Config, error) {
 			"Are you trying to authenticate to Astro Private Cloud? If so, please change your current context with 'astro context switch'")
 	}
 
-	addr := domainutil.GetURLToEndpoint("https", domain, authConfigEndpoint)
+	addr := domainutil.GetURLToEndpoint("https", domain, astroauth.AuthConfigEndpoint)
 
 	ctx := http_context.Background()
 	doOptions := &httputil.DoOptions{

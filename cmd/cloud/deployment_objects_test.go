@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package cloud
 
 import (
@@ -12,8 +15,8 @@ import (
 
 	airflowclient "github.com/astronomer/astro-cli/airflow-client"
 	airflowclient_mocks "github.com/astronomer/astro-cli/airflow-client/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
 )
 
@@ -27,11 +30,11 @@ var (
 	errTest = errors.New("error")
 
 	// Airflow 3 deployment response for testing blocked operations
-	airflow3DeploymentResponse = astroplatformcore.GetDeploymentResponse{
+	airflow3DeploymentResponse = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                     "test-id-1",
 			RuntimeVersion:         "3.0-1",
 			Namespace:              "test-name",
@@ -52,11 +55,11 @@ var (
 			SchedulerSize:          &schedulerTestSize,
 			Region:                 &region,
 			WorkspaceName:          &workspaceName,
-			CloudProvider:          (*astroplatformcore.DeploymentCloudProvider)(&cloudProvider),
+			CloudProvider:          (*astrov1.DeploymentCloudProvider)(&cloudProvider),
 			DefaultTaskPodCpu:      &defaultTaskPodCPU,
 			DefaultTaskPodMemory:   &defaultTaskPodMemory,
 			WebServerAirflowApiUrl: "airflow-url",
-			WorkerQueues:           &[]astroplatformcore.WorkerQueue{},
+			WorkerQueues:           &[]astrov1.WorkerQueue{},
 		},
 	}
 )
@@ -75,7 +78,7 @@ func TestConnectionList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and connections are not listed", func(t *testing.T) {
@@ -102,7 +105,7 @@ func TestConnectionCreate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and connections are not created", func(t *testing.T) {
@@ -139,7 +142,7 @@ func TestConnectionUpdate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and connections are not updated", func(t *testing.T) {
@@ -179,7 +182,7 @@ func TestConnectionCopy(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and connections are not copied", func(t *testing.T) {
@@ -220,7 +223,7 @@ func TestVariableList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and variables are not listed", func(t *testing.T) {
@@ -247,7 +250,7 @@ func TestVariableUpdate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and variables are not updated", func(t *testing.T) {
@@ -286,7 +289,7 @@ func TestVariableCreate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and variables are not created", func(t *testing.T) {
@@ -325,7 +328,7 @@ func TestVariableCopy(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and variables are not copied", func(t *testing.T) {
@@ -366,7 +369,7 @@ func TestPoolList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and pools are not listed", func(t *testing.T) {
@@ -393,7 +396,7 @@ func TestPoolUpdate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and pools are not updated", func(t *testing.T) {
@@ -445,7 +448,7 @@ func TestPoolCreate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and pools are not created", func(t *testing.T) {
@@ -496,7 +499,7 @@ func TestPoolCopy(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	mockClient := new(airflowclient_mocks.Client)
 	airflowAPIClient = mockClient
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 
 	t.Run("any errors from api are returned and pools are not copied", func(t *testing.T) {

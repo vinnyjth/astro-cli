@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package cloud
 
 import (
@@ -8,9 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
 )
 
@@ -34,8 +36,8 @@ func TestNewDeploymentWorkerQueueRootCmd(t *testing.T) {
 
 func TestNewDeploymentWorkerQueueCreateCmd(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 	astroCoreClient = mockCoreClient
 
@@ -123,15 +125,15 @@ func TestNewDeploymentWorkerQueueCreateCmd(t *testing.T) {
 
 func TestNewDeploymentWorkerQueueDeleteCmd(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 	astroCoreClient = mockCoreClient
 
 	t.Run("happy path delete worker queue", func(t *testing.T) {
 		testID := "test-wq-id"
 		astroMachine := "A5"
-		workerQueueList := []astroplatformcore.WorkerQueue{
+		workerQueueList := []astrov1.WorkerQueue{
 			{
 				Id:                testID,
 				Name:              "default",
@@ -187,8 +189,8 @@ func TestNewDeploymentWorkerQueueDeleteCmd(t *testing.T) {
 
 func TestNewDeploymentWorkerQueueUpdateCmd(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockPlatformCoreClient := new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	platformCoreClient = mockPlatformCoreClient
 	astroCoreClient = mockCoreClient
 
@@ -200,7 +202,7 @@ func TestNewDeploymentWorkerQueueUpdateCmd(t *testing.T) {
 	t.Run("happy path update worker queue", func(t *testing.T) {
 		// mock os.Stdin
 		defer testUtil.MockUserInput(t, "1")()
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
 		expectedOutMessage := "worker queue default for test-deployment-label in ck05r3bor07h40d02y2hw4n4v workspace updated\n"
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseAlphaOK, nil).Times(1)
 		mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Times(1)

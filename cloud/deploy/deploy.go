@@ -15,8 +15,7 @@ import (
 	"github.com/astronomer/astro-cli/airflow"
 	"github.com/astronomer/astro-cli/airflow/types"
 	airflowversions "github.com/astronomer/astro-cli/airflow_versions"
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	"github.com/astronomer/astro-cli/cloud/deployment"
 	"github.com/astronomer/astro-cli/cloud/organization"
 	"github.com/astronomer/astro-cli/config"
@@ -164,11 +163,11 @@ func removeDagsFromDockerIgnore(fullpath string) error {
 	return nil
 }
 
-func shouldIncludeMonitoringDag(deploymentType astroplatformcore.DeploymentType) bool {
+func shouldIncludeMonitoringDag(deploymentType astrov1.DeploymentType) bool {
 	return !organization.IsOrgHosted() && !deployment.IsDeploymentDedicated(deploymentType) && !deployment.IsDeploymentStandard(deploymentType)
 }
 
-func deployDags(path, dagsPath, dagsUploadURL, currentRuntimeVersion string, deploymentType astroplatformcore.DeploymentType, noDagsBaseDir bool) (string, error) {
+func deployDags(path, dagsPath, dagsUploadURL, currentRuntimeVersion string, deploymentType astrov1.DeploymentType, noDagsBaseDir bool) (string, error) {
 	if shouldIncludeMonitoringDag(deploymentType) {
 		monitoringDagPath := filepath.Join(dagsPath, "astronomer_monitoring_dag.py")
 
@@ -194,7 +193,7 @@ func deployDags(path, dagsPath, dagsUploadURL, currentRuntimeVersion string, dep
 }
 
 // Deploy pushes a new docker image
-func Deploy(deployInput InputDeploy, platformCoreClient astroplatformcore.CoreClient, coreClient astrocore.CoreClient) error { //nolint
+func Deploy(deployInput InputDeploy, platformCoreClient, coreClient astrov1.CoreClient) error { //nolint
 	c, err := config.GetCurrentContext()
 	if err != nil {
 		return err
@@ -246,7 +245,7 @@ func Deploy(deployInput InputDeploy, platformCoreClient astroplatformcore.CoreCl
 	}
 
 	// Check if git metadata is enabled (default: true)
-	var deployGit *astrocore.DeployGit
+	var deployGit *deployGitMetadata
 	var commitMessage string
 	if config.CFG.DeployGitMetadata.GetBool() {
 		deployGit, commitMessage = retrieveLocalGitMetadata(deployInput.Path)
@@ -259,33 +258,22 @@ func Deploy(deployInput InputDeploy, platformCoreClient astroplatformcore.CoreCl
 	}
 
 	// Build the deploy request with git metadata
-	createDeployRequest := astroplatformcore.CreateDeployRequest{
+	createDeployRequest := astrov1.CreateDeployRequest{
 		Description: &description,
 	}
 
 	// Set deploy type
 	switch {
 	case deployInput.Dags:
-		createDeployRequest.Type = astroplatformcore.CreateDeployRequestTypeDAGONLY
+		createDeployRequest.Type = astrov1.CreateDeployRequestTypeDAGONLY
 	case deployInput.Image:
-		createDeployRequest.Type = astroplatformcore.CreateDeployRequestTypeIMAGEONLY
+		createDeployRequest.Type = astrov1.CreateDeployRequestTypeIMAGEONLY
 	default:
-		createDeployRequest.Type = astroplatformcore.CreateDeployRequestTypeIMAGEANDDAG
+		createDeployRequest.Type = astrov1.CreateDeployRequestTypeIMAGEANDDAG
 	}
 
-	// Add git metadata if available
-	if deployGit != nil {
-		createDeployRequest.Git = &astroplatformcore.CreateDeployGitRequest{
-			Provider:   astroplatformcore.CreateDeployGitRequestProvider(deployGit.Provider),
-			Account:    deployGit.Account,
-			Repo:       deployGit.Repo,
-			Path:       deployGit.Path,
-			Branch:     deployGit.Branch,
-			CommitSha:  deployGit.CommitSha,
-			CommitUrl:  deployGit.CommitUrl,
-			AuthorName: deployGit.AuthorName,
-		}
-	}
+	// TODO(v1-migration): re-attach git metadata once v1 CreateDeployRequest supports it.
+	_ = deployGit
 
 	deploy, err := createDeploy(deployInfo.organizationID, deployInfo.deploymentID, createDeployRequest, platformCoreClient)
 	if err != nil {
@@ -329,7 +317,7 @@ func Deploy(deployInput InputDeploy, platformCoreClient astroplatformcore.CoreCl
 		}
 
 		fmt.Println("Initiating DAG deploy for: " + deployInfo.deploymentID)
-		dagTarballVersion, err = deployDags(deployInput.Path, dagsPath, dagsUploadURL, deployInfo.currentVersion, astroplatformcore.DeploymentType(deployInfo.deploymentType), deployInput.NoDagsBaseDir)
+		dagTarballVersion, err = deployDags(deployInput.Path, dagsPath, dagsUploadURL, deployInfo.currentVersion, astrov1.DeploymentType(deployInfo.deploymentType), deployInput.NoDagsBaseDir)
 		if err != nil {
 			if strings.Contains(err.Error(), dagDeployDisabled) {
 				return fmt.Errorf(enableDagDeployMsg, deployInfo.deploymentID) //nolint
@@ -420,7 +408,7 @@ func Deploy(deployInput InputDeploy, platformCoreClient astroplatformcore.CoreCl
 
 		if deployInfo.dagDeployEnabled && len(dagFiles) > 0 {
 			if !deployInput.Image {
-				dagTarballVersion, err = deployDags(deployInput.Path, dagsPath, dagsUploadURL, deployInfo.currentVersion, astroplatformcore.DeploymentType(deployInfo.deploymentType), deployInput.NoDagsBaseDir)
+				dagTarballVersion, err = deployDags(deployInput.Path, dagsPath, dagsUploadURL, deployInfo.currentVersion, astrov1.DeploymentType(deployInfo.deploymentType), deployInput.NoDagsBaseDir)
 				if err != nil {
 					return err
 				}
@@ -451,8 +439,8 @@ func Deploy(deployInput InputDeploy, platformCoreClient astroplatformcore.CoreCl
 func getDeploymentInfo(
 	deploymentID, wsID, deploymentName string,
 	prompt bool,
-	platformCoreClient astroplatformcore.CoreClient,
-	coreClient astrocore.CoreClient,
+	platformCoreClient astrov1.CoreClient,
+	coreClient astrov1.CoreClient,
 ) (deploymentInfo, error) {
 	// Use config deployment if provided
 	if deploymentID == "" {
@@ -585,13 +573,13 @@ func checkPytest(pytest, deployImage, buildSecretString string, containerHandler
 	return err
 }
 
-func fetchDeploymentDetails(deploymentID, organizationID string, platformCoreClient astroplatformcore.CoreClient) (deploymentInfo, error) {
+func fetchDeploymentDetails(deploymentID, organizationID string, platformCoreClient astrov1.CoreClient) (deploymentInfo, error) {
 	resp, err := platformCoreClient.GetDeploymentWithResponse(httpContext.Background(), organizationID, deploymentID)
 	if err != nil {
 		return deploymentInfo{}, err
 	}
 
-	err = astrocore.NormalizeAPIError(resp.HTTPResponse, resp.Body)
+	err = astrov1.NormalizeAPIError(resp.HTTPResponse, resp.Body)
 	if err != nil {
 		return deploymentInfo{}, err
 	}
@@ -689,7 +677,7 @@ func buildImageWithoutDags(path, buildSecretString string, imageHandler airflow.
 	return nil
 }
 
-func buildImage(path, currentVersion, deployImage, imageName, organizationID, buildSecretString string, dagDeployEnabled, isRemoteExecutionEnabled bool, platformCoreClient astroplatformcore.CoreClient) (version string, err error) {
+func buildImage(path, currentVersion, deployImage, imageName, organizationID, buildSecretString string, dagDeployEnabled, isRemoteExecutionEnabled bool, platformCoreClient astrov1.CoreClient) (version string, err error) {
 	imageHandler := airflowImageHandler(deployImage)
 
 	if imageName == "" {
@@ -736,11 +724,11 @@ func buildImage(path, currentVersion, deployImage, imageName, organizationID, bu
 		os.Exit(1)
 	}
 
-	resp, err := platformCoreClient.GetDeploymentOptionsWithResponse(httpContext.Background(), organizationID, &astroplatformcore.GetDeploymentOptionsParams{})
+	resp, err := platformCoreClient.GetDeploymentOptionsWithResponse(httpContext.Background(), organizationID, &astrov1.GetDeploymentOptionsParams{})
 	if err != nil {
 		return "", err
 	}
-	err = astrocore.NormalizeAPIError(resp.HTTPResponse, resp.Body)
+	err = astrov1.NormalizeAPIError(resp.HTTPResponse, resp.Body)
 	if err != nil {
 		return "", err
 	}
@@ -760,8 +748,8 @@ func buildImage(path, currentVersion, deployImage, imageName, organizationID, bu
 }
 
 // finalize deploy
-func finalizeDeploy(deployID, deploymentID, organizationID, dagTarballVersion string, dagDeploy bool, platformCoreClient astroplatformcore.CoreClient) error {
-	finalizeDeployRequest := astroplatformcore.FinalizeDeployRequest{}
+func finalizeDeploy(deployID, deploymentID, organizationID, dagTarballVersion string, dagDeploy bool, platformCoreClient astrov1.CoreClient) error {
+	finalizeDeployRequest := astrov1.FinalizeDeployRequest{}
 	if dagDeploy {
 		finalizeDeployRequest.DagTarballVersion = &dagTarballVersion
 	}
@@ -769,7 +757,7 @@ func finalizeDeploy(deployID, deploymentID, organizationID, dagTarballVersion st
 	if err != nil {
 		return err
 	}
-	err = astrocore.NormalizeAPIError(resp.HTTPResponse, resp.Body)
+	err = astrov1.NormalizeAPIError(resp.HTTPResponse, resp.Body)
 	if err != nil {
 		return err
 	}
@@ -782,12 +770,12 @@ func finalizeDeploy(deployID, deploymentID, organizationID, dagTarballVersion st
 	return nil
 }
 
-func createDeploy(organizationID, deploymentID string, request astroplatformcore.CreateDeployRequest, platformCoreClient astroplatformcore.CoreClient) (*astroplatformcore.Deploy, error) {
+func createDeploy(organizationID, deploymentID string, request astrov1.CreateDeployRequest, platformCoreClient astrov1.CoreClient) (*astrov1.Deploy, error) {
 	resp, err := platformCoreClient.CreateDeployWithResponse(httpContext.Background(), organizationID, deploymentID, request)
 	if err != nil {
 		return nil, err
 	}
-	err = astrocore.NormalizeAPIError(resp.HTTPResponse, resp.Body)
+	err = astrov1.NormalizeAPIError(resp.HTTPResponse, resp.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -919,7 +907,7 @@ func setupClientDependencyFiles(buildDir string) error {
 }
 
 // DeployClientImage handles the client deploy functionality
-func DeployClientImage(deployInput InputClientDeploy, platformCoreClient astroplatformcore.CoreClient) error { //nolint:gocritic
+func DeployClientImage(deployInput InputClientDeploy, platformCoreClient astrov1.CoreClient) error { //nolint:gocritic
 	c, err := config.GetCurrentContext()
 	if err != nil {
 		return errors.Wrap(err, "failed to get current context")
@@ -1043,7 +1031,7 @@ func DeployClientImage(deployInput InputClientDeploy, platformCoreClient astropl
 
 // validateClientImageRuntimeVersion validates that the client image runtime version
 // is not newer than the deployment runtime version
-func validateClientImageRuntimeVersion(deployInput InputClientDeploy, platformCoreClient astroplatformcore.CoreClient) error { //nolint:gocritic
+func validateClientImageRuntimeVersion(deployInput InputClientDeploy, platformCoreClient astrov1.CoreClient) error { //nolint:gocritic
 	// Skip validation if no deployment ID provided
 	if deployInput.DeploymentID == "" {
 		return nil

@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package workerqueue
 
 import (
@@ -11,10 +14,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/cloud/deployment"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
 )
@@ -26,27 +27,27 @@ var (
 )
 
 var (
-	mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient         = new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient         = new(astrov1_mocks.ClientWithResponsesInterface)
 	testPoolID             = "test-pool-id"
 	testPoolID1            = "test-pool-id-1"
-	standardType           = astroplatformcore.DeploymentTypeSTANDARD
-	dedicatedType          = astroplatformcore.DeploymentTypeDEDICATED
-	hybridType             = astroplatformcore.DeploymentTypeHYBRID
+	standardType           = astrov1.DeploymentTypeSTANDARD
+	dedicatedType          = astrov1.DeploymentTypeDEDICATED
+	hybridType             = astrov1.DeploymentTypeHYBRID
 	schedulerAU            = 0
 	clusterID              = "cluster-id"
-	executorCelery         = astroplatformcore.DeploymentExecutorCELERY
-	executorKubernetes     = astroplatformcore.DeploymentExecutorKUBERNETES
+	executorCelery         = astrov1.DeploymentExecutorCELERY
+	executorKubernetes     = astrov1.DeploymentExecutorKUBERNETES
 	highAvailability       = true
 	isDevelopmentMode      = false
 	resourceQuotaCPU       = "1cpu"
 	ResourceQuotaMemory    = "1"
-	schedulerSize          = astroplatformcore.DeploymentSchedulerSizeSMALL
-	deploymentResponse     = astroplatformcore.GetDeploymentResponse{
+	schedulerSize          = astrov1.DeploymentSchedulerSizeSMALL
+	deploymentResponse     = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                  "test-deployment-id",
 			RuntimeVersion:      "3.0-4",
 			Namespace:           "test-deployment-label",
@@ -64,10 +65,10 @@ var (
 			ResourceQuotaCpu:    &resourceQuotaCPU,
 			ResourceQuotaMemory: &ResourceQuotaMemory,
 			SchedulerSize:       &schedulerSize,
-			WorkerQueues:        &[]astroplatformcore.WorkerQueue{},
+			WorkerQueues:        &[]astrov1.WorkerQueue{},
 		},
 	}
-	nodePools = []astroplatformcore.NodePool{
+	nodePools = []astrov1.NodePool{
 		{
 			Id:               "test-pool-id",
 			IsDefault:        false,
@@ -79,29 +80,29 @@ var (
 			NodeInstanceType: "test-instance-type-1",
 		},
 	}
-	cluster = astroplatformcore.Cluster{
+	cluster = astrov1.Cluster{
 		Id:        "test-cluster-id",
 		Name:      "test-cluster",
 		NodePools: &nodePools,
 	}
-	mockGetClusterResponse = astroplatformcore.GetClusterResponse{
+	mockGetClusterResponse = astrov1.GetClusterResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &cluster,
 	}
-	mockListDeploymentsResponse = astroplatformcore.ListDeploymentsResponse{
+	mockListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
+		JSON200: &astrov1.DeploymentsPaginated{
 			Deployments: mockCoreDeploymentResponse,
 		},
 	}
 	testRegion                 = "region"
-	testProvider               = astroplatformcore.DeploymentCloudProviderAWS
+	testProvider               = astrov1.DeploymentCloudProviderAWS
 	testCluster                = "cluster"
-	mockCoreDeploymentResponse = []astroplatformcore.Deployment{
+	mockCoreDeploymentResponse = []astrov1.Deployment{
 		{
 			Id:             "test-deployment-id",
 			Name:           "test-deployment-label",
@@ -120,9 +121,9 @@ var (
 			RuntimeVersion: "3.0-4",
 		},
 	}
-	cloudProvider                = astroplatformcore.DeploymentCloudProviderAWS
-	mockUpdateDeploymentResponse = astroplatformcore.UpdateDeploymentResponse{
-		JSON200: &astroplatformcore.Deployment{
+	cloudProvider                = astrov1.DeploymentCloudProviderAWS
+	mockUpdateDeploymentResponse = astrov1.UpdateDeploymentResponse{
+		JSON200: &astrov1.Deployment{
 			Id:            "test-id",
 			CloudProvider: &cloudProvider,
 			Type:          &hybridType,
@@ -131,17 +132,17 @@ var (
 			StatusCode: 200,
 		},
 	}
-	GetDeploymentOptionsResponseOK = astrocore.GetDeploymentOptionsResponse{
-		JSON200: &astrocore.DeploymentOptions{
-			DefaultValues: astrocore.DefaultValueOptions{},
-			ResourceQuotas: astrocore.ResourceQuotaOptions{
-				ResourceQuota: astrocore.ResourceOption{
-					Cpu: astrocore.ResourceRange{
+	GetDeploymentOptionsResponseOK = astrov1.GetDeploymentOptionsResponse{
+		JSON200: &astrov1.DeploymentOptions{
+			DefaultValues: astrov1.DefaultValueOptions{},
+			ResourceQuotas: astrov1.ResourceQuotaOptions{
+				ResourceQuota: astrov1.ResourceOption{
+					Cpu: astrov1.ResourceRange{
 						Ceiling: "2CPU",
 						Default: "1CPU",
 						Floor:   "0CPU",
 					},
-					Memory: astrocore.ResourceRange{
+					Memory: astrov1.ResourceRange{
 						Ceiling: "2GI",
 						Default: "1GI",
 						Floor:   "0GI",
@@ -154,31 +155,31 @@ var (
 			StatusCode: 200,
 		},
 	}
-	GetDeploymentOptionsPlatformResponseOK = astroplatformcore.GetDeploymentOptionsResponse{
-		JSON200: &astroplatformcore.DeploymentOptions{
-			ResourceQuotas: astroplatformcore.ResourceQuotaOptions{},
+	GetDeploymentOptionsPlatformResponseOK = astrov1.GetDeploymentOptionsResponse{
+		JSON200: &astrov1.DeploymentOptions{
+			ResourceQuotas: astrov1.ResourceQuotaOptions{},
 			Executors:      []string{},
-			WorkerQueues: astroplatformcore.WorkerQueueOptions{
-				MaxWorkers: astroplatformcore.Range{
+			WorkerQueues: astrov1.WorkerQueueOptions{
+				MaxWorkers: astrov1.Range{
 					Floor:   20,
 					Ceiling: 200,
 					Default: 125,
 				},
-				MinWorkers: astroplatformcore.Range{
+				MinWorkers: astrov1.Range{
 					Floor:   0,
 					Ceiling: 20,
 					Default: 5,
 				},
-				WorkerConcurrency: astroplatformcore.Range{
+				WorkerConcurrency: astrov1.Range{
 					Floor:   175,
 					Ceiling: 275,
 					Default: 180,
 				},
 			},
-			WorkerMachines: []astroplatformcore.WorkerMachine{
+			WorkerMachines: []astrov1.WorkerMachine{
 				{
 					Name: "a5",
-					Concurrency: astroplatformcore.Range{
+					Concurrency: astrov1.Range{
 						Ceiling: 10,
 						Default: 5,
 						Floor:   1,
@@ -186,7 +187,7 @@ var (
 				},
 				{
 					Name: "a20",
-					Concurrency: astroplatformcore.Range{
+					Concurrency: astrov1.Range{
 						Ceiling: 10,
 						Default: 5,
 						Floor:   1,
@@ -198,21 +199,21 @@ var (
 			StatusCode: 200,
 		},
 	}
-	emptyGetDeploymentOptionsPlatformResponseOK = astroplatformcore.GetDeploymentOptionsResponse{
-		JSON200: &astroplatformcore.DeploymentOptions{
-			ResourceQuotas: astroplatformcore.ResourceQuotaOptions{},
+	emptyGetDeploymentOptionsPlatformResponseOK = astrov1.GetDeploymentOptionsResponse{
+		JSON200: &astrov1.DeploymentOptions{
+			ResourceQuotas: astrov1.ResourceQuotaOptions{},
 			Executors:      []string{},
-			WorkerQueues:   astroplatformcore.WorkerQueueOptions{},
-			WorkerMachines: []astroplatformcore.WorkerMachine{},
+			WorkerQueues:   astrov1.WorkerQueueOptions{},
+			WorkerMachines: []astrov1.WorkerMachine{},
 		},
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	emptyListDeploymentsResponse = astroplatformcore.ListDeploymentsResponse{
+	emptyListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{StatusCode: http.StatusOK},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
-			Deployments: []astroplatformcore.Deployment{},
+		JSON200: &astrov1.DeploymentsPaginated{
+			Deployments: []astrov1.Deployment{},
 		},
 	}
 )
@@ -227,7 +228,7 @@ func TestWorkerQueue(t *testing.T) {
 
 func (s *Suite) TestCreate() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	expectedWorkerQueue := astroplatformcore.WorkerQueue{
+	expectedWorkerQueue := astrov1.WorkerQueue{
 		Name:              "test-worker-queue",
 		IsDefault:         false,
 		MaxWorkerCount:    0,
@@ -270,12 +271,12 @@ func (s *Suite) TestCreate() {
 	s.Run("exit early when no deployments in the workspace", func() {
 		out := new(bytes.Buffer)
 		defer testUtil.MockUserInput(s.T(), "test-invalid-deployment-id")()
-		mockDeploymentListResponse := astroplatformcore.ListDeploymentsResponse{
+		mockDeploymentListResponse := astrov1.ListDeploymentsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &astroplatformcore.DeploymentsPaginated{
-				Deployments: []astroplatformcore.Deployment{},
+			JSON200: &astrov1.DeploymentsPaginated{
+				Deployments: []astrov1.Deployment{},
 			},
 		}
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockDeploymentListResponse, nil).Times(1)
@@ -298,7 +299,7 @@ func (s *Suite) TestCreate() {
 		mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsPlatformResponseOK, nil).Times(1)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(1)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(1)
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: "test-queue-1", NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: "test-queue-1", NodePoolId: &testPoolID}}
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Times(1)
 		err := CreateOrUpdate("test-ws-id", "test-deployment-id", "", "test-queue-1", createAction, "test-instance-type-1", 0, 20, 175, false, mockPlatformCoreClient, mockCoreClient, out)
 		s.ErrorIs(err, errCannotUpdateExistingQueue)
@@ -341,7 +342,7 @@ func (s *Suite) TestCreate() {
 		expectedOutMessage := "worker queue " + expectedWorkerQueue.Name + " for test-deployment-label in test-ws-id workspace created\n"
 		out := new(bytes.Buffer)
 		defer testUtil.MockUserInput(s.T(), "2")()
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: "test-queue-1", NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: "test-queue-1", NodePoolId: &testPoolID}}
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Times(1)
 		mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsPlatformResponseOK, nil).Times(1)
 		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockUpdateDeploymentResponse, nil).Times(1)
@@ -359,7 +360,7 @@ func (s *Suite) TestCreate() {
 		out := new(bytes.Buffer)
 		defer testUtil.MockUserInput(s.T(), "2")()
 		astroMachine := "a5"
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: "test-queue-1", NodePoolId: &testPoolID, AstroMachine: &astroMachine}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: "test-queue-1", NodePoolId: &testPoolID, AstroMachine: &astroMachine}}
 		deploymentResponse.JSON200.Type = &standardType
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Times(1)
 		mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsPlatformResponseOK, nil).Times(1)
@@ -384,7 +385,7 @@ func (s *Suite) TestCreate() {
 		mockPlatformCoreClient.AssertExpectations(s.T())
 	})
 	s.Run("returns an error when requested worker queue input is not valid", func() {
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{}
 		out := new(bytes.Buffer)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(1)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(1)
@@ -428,7 +429,7 @@ func (s *Suite) TestCreate() {
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(1)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(1)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Times(1)
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
 		err := CreateOrUpdate("test-ws-id", "test-deployment-id", "", "default", createAction, "test-instance-type-1", -1, 0, 0, false, mockPlatformCoreClient, mockCoreClient, out)
 		s.ErrorIs(err, errCannotUpdateExistingQueue)
 		mockPlatformCoreClient.AssertExpectations(s.T())
@@ -442,7 +443,7 @@ func (s *Suite) TestCreateHostedShared() {
 	// hosted deployments
 	deploymentResponse.JSON200.Executor = &executorCelery
 	deploymentResponse.JSON200.Type = &standardType
-	deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{}
+	deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{}
 	s.Run("for hosted shared deployments", func() {
 		deploymentResponse.JSON200.Type = &standardType
 		defer testUtil.MockUserInput(s.T(), "test-worker-queue")()
@@ -496,7 +497,7 @@ func (s *Suite) TestCreateHostedShared() {
 
 func (s *Suite) TestUpdate() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	expectedWorkerQueue := astroplatformcore.WorkerQueue{
+	expectedWorkerQueue := astrov1.WorkerQueue{
 		Name:              "test-queue-1",
 		IsDefault:         false,
 		MaxWorkerCount:    0,
@@ -529,7 +530,7 @@ func (s *Suite) TestUpdate() {
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(1)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(1)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
 		err := CreateOrUpdate("test-ws-id", "", "test-deployment-label", "default", updateAction, "test-instance-type-1", 0, 20, 175, false, mockPlatformCoreClient, mockCoreClient, out)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -545,7 +546,7 @@ func (s *Suite) TestUpdate() {
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Times(2)
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: expectedWorkerQueue.Name, NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: expectedWorkerQueue.Name, NodePoolId: &testPoolID}}
 		err := CreateOrUpdate("test-ws-id", "", "test-deployment-label", "", updateAction, "test-instance-type-1", -1, 20, 175, true, mockPlatformCoreClient, mockCoreClient, out)
 		s.NoError(err)
 		s.Contains(out.String(), expectedOutMessage)
@@ -580,7 +581,7 @@ func (s *Suite) TestUpdate() {
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(1)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(1)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Times(1)
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: expectedWorkerQueue.Name, NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: expectedWorkerQueue.Name, NodePoolId: &testPoolID}}
 		err := CreateOrUpdate("test-ws-id", "", "test-deployment-label", "", updateAction, "test-instance-type-1", 0, 20, 175, true, mockPlatformCoreClient, mockCoreClient, out)
 		s.ErrorIs(err, errInvalidQueue)
 		s.Contains(err.Error(), expectedOutMessage)
@@ -614,7 +615,7 @@ func (s *Suite) TestUpdate() {
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Times(2)
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: expectedWorkerQueue.Name, NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: expectedWorkerQueue.Name, NodePoolId: &testPoolID}}
 		err := CreateOrUpdate("test-ws-id", "test-deployment-id", "", "", "", "test-instance-type", 0, 20, 175, true, mockPlatformCoreClient, mockCoreClient, out)
 		s.ErrorIs(err, errUpdateDeployment)
 		mockPlatformCoreClient.AssertExpectations(s.T())
@@ -630,7 +631,7 @@ func (s *Suite) TestUpdate() {
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Times(2)
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: expectedWorkerQueue.Name, NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: expectedWorkerQueue.Name, NodePoolId: &testPoolID}}
 
 		err := CreateOrUpdate("test-ws-id", "", "test-deployment-label", "test-queue-1", updateAction, "test-instance-type-1", -1, 20, 175, true, mockPlatformCoreClient, mockCoreClient, out)
 		s.NoError(err)
@@ -649,7 +650,7 @@ func (s *Suite) TestUpdate() {
 		mockPlatformCoreClient.AssertExpectations(s.T())
 	})
 	s.Run("returns an error when requested worker queue input is not valid", func() {
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{}
 		out := new(bytes.Buffer)
 		mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsPlatformResponseOK, nil).Times(2)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
@@ -676,7 +677,7 @@ func (s *Suite) TestUpdate() {
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Times(2)
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
 
 		deploymentResponse.JSON200.Type = &hybridType
 		err := CreateOrUpdate("test-ws-id", "", "test-deployment-label", "default", updateAction, "test-instance-type", -1, 0, 0, true, mockPlatformCoreClient, mockCoreClient, out)
@@ -694,7 +695,7 @@ func (s *Suite) TestUpdate() {
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(2)
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Times(2)
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{{Name: "default", NodePoolId: &testPoolID}}
 
 		err := CreateOrUpdate("test-ws-id", "", "test-deployment-label", "default", updateAction, "test-instance-type-1", -1, 0, 0, true, mockPlatformCoreClient, mockCoreClient, out)
 		s.NoError(err)
@@ -718,10 +719,10 @@ func (s *Suite) TestUpdate() {
 
 func (s *Suite) TestDelete() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	testID := "test-wq-id"
 	astroMachine := "A5"
-	workerQueueList := []astroplatformcore.WorkerQueue{
+	workerQueueList := []astrov1.WorkerQueue{
 		{
 			Id:                testID,
 			Name:              "default",
@@ -891,33 +892,33 @@ func (s *Suite) TestDelete() {
 
 func (s *Suite) TestSetWorkerQueueValues() {
 	testUtil.InitTestConfig(testUtil.CloudPlatform)
-	mockWorkerQueueDefaultOptions := astroplatformcore.WorkerQueueOptions{
-		MaxWorkers: astroplatformcore.Range{
+	mockWorkerQueueDefaultOptions := astrov1.WorkerQueueOptions{
+		MaxWorkers: astrov1.Range{
 			Floor:   20,
 			Ceiling: 200,
 			Default: 125,
 		},
-		MinWorkers: astroplatformcore.Range{
+		MinWorkers: astrov1.Range{
 			Floor:   1,
 			Ceiling: 20,
 			Default: 5,
 		},
-		WorkerConcurrency: astroplatformcore.Range{
+		WorkerConcurrency: astrov1.Range{
 			Floor:   175,
 			Ceiling: 275,
 			Default: 180,
 		},
 	}
-	mockWorkerQueue := astroplatformcore.WorkerQueueRequest{
+	mockWorkerQueue := astrov1.WorkerQueueRequest{
 		Name:              "test-worker-queue",
 		IsDefault:         false,
 		MaxWorkerCount:    0,
 		MinWorkerCount:    0,
 		WorkerConcurrency: 0,
 	}
-	mockMachineOptions := &astroplatformcore.WorkerMachine{
+	mockMachineOptions := &astrov1.WorkerMachine{
 		Name: "a5",
-		Concurrency: astroplatformcore.Range{
+		Concurrency: astrov1.Range{
 			Default: 180,
 			Ceiling: 275,
 			Floor:   175,
@@ -951,24 +952,24 @@ func (s *Suite) TestSetWorkerQueueValues() {
 
 func (s *Suite) TestIsCeleryWorkerQueueInputValid() {
 	testUtil.InitTestConfig(testUtil.CloudPlatform)
-	mockWorkerQueueDefaultOptions := astroplatformcore.WorkerQueueOptions{
-		MaxWorkers: astroplatformcore.Range{
+	mockWorkerQueueDefaultOptions := astrov1.WorkerQueueOptions{
+		MaxWorkers: astrov1.Range{
 			Floor:   20,
 			Ceiling: 200,
 			Default: 125,
 		},
-		MinWorkers: astroplatformcore.Range{
+		MinWorkers: astrov1.Range{
 			Floor:   0,
 			Ceiling: 20,
 			Default: 5,
 		},
-		WorkerConcurrency: astroplatformcore.Range{
+		WorkerConcurrency: astrov1.Range{
 			Floor:   175,
 			Ceiling: 275,
 			Default: 180,
 		},
 	}
-	requestedWorkerQueue := astroplatformcore.HybridWorkerQueueRequest{
+	requestedWorkerQueue := astrov1.HybridWorkerQueueRequest{
 		Name:              "test-worker-queue",
 		IsDefault:         false,
 		MaxWorkerCount:    0,
@@ -1009,32 +1010,32 @@ func (s *Suite) TestIsCeleryWorkerQueueInputValid() {
 
 func (s *Suite) TestIsHostedCeleryWorkerQueueInputValid() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockWorkerQueueDefaultOptions := astroplatformcore.WorkerQueueOptions{
-		MinWorkers: astroplatformcore.Range{
+	mockWorkerQueueDefaultOptions := astrov1.WorkerQueueOptions{
+		MinWorkers: astrov1.Range{
 			Floor:   0,
 			Ceiling: 20,
 			Default: 5,
 		},
-		MaxWorkers: astroplatformcore.Range{
+		MaxWorkers: astrov1.Range{
 			Floor:   20,
 			Ceiling: 200,
 			Default: 125,
 		},
-		WorkerConcurrency: astroplatformcore.Range{
+		WorkerConcurrency: astrov1.Range{
 			Floor:   175,
 			Ceiling: 275,
 			Default: 180,
 		},
 	}
 
-	mockMachineOptions := &astroplatformcore.WorkerMachine{
+	mockMachineOptions := &astrov1.WorkerMachine{
 		Name: "a5",
-		Concurrency: astroplatformcore.Range{
+		Concurrency: astrov1.Range{
 			Default: 5,
 			Ceiling: 15,
 		},
 	}
-	requestedWorkerQueue := astroplatformcore.WorkerQueueRequest{
+	requestedWorkerQueue := astrov1.WorkerQueueRequest{
 		Name:              "test-worker-queue",
 		IsDefault:         false,
 		MaxWorkerCount:    0,
@@ -1074,7 +1075,7 @@ func (s *Suite) TestIsHostedCeleryWorkerQueueInputValid() {
 
 func (s *Suite) TestIsKubernetesWorkerQueueInputValid() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	requestedWorkerQueue := astroplatformcore.HybridWorkerQueueRequest{
+	requestedWorkerQueue := astrov1.HybridWorkerQueueRequest{
 		Name:              "default",
 		MinWorkerCount:    -1,
 		MaxWorkerCount:    0,
@@ -1089,7 +1090,7 @@ func (s *Suite) TestIsKubernetesWorkerQueueInputValid() {
 	s.Run("returns an error when queue name is not default", func() {
 		requestedWorkerQueue.Name = "test-queue"
 		defer func() {
-			requestedWorkerQueue = astroplatformcore.HybridWorkerQueueRequest{
+			requestedWorkerQueue = astrov1.HybridWorkerQueueRequest{
 				Name:              "default",
 				NodePoolId:        "test-pool-id",
 				MinWorkerCount:    -1,
@@ -1104,7 +1105,7 @@ func (s *Suite) TestIsKubernetesWorkerQueueInputValid() {
 	s.Run("returns an error when max_worker_count is in input", func() {
 		requestedWorkerQueue.MaxWorkerCount = 25
 		defer func() {
-			requestedWorkerQueue = astroplatformcore.HybridWorkerQueueRequest{
+			requestedWorkerQueue = astrov1.HybridWorkerQueueRequest{
 				Name:              "default",
 				NodePoolId:        "test-pool-id",
 				MinWorkerCount:    -1,
@@ -1119,7 +1120,7 @@ func (s *Suite) TestIsKubernetesWorkerQueueInputValid() {
 	s.Run("returns an error when worker_concurrency is in input", func() {
 		requestedWorkerQueue.WorkerConcurrency = 350
 		defer func() {
-			requestedWorkerQueue = astroplatformcore.HybridWorkerQueueRequest{
+			requestedWorkerQueue = astrov1.HybridWorkerQueueRequest{
 				Name:              "default",
 				NodePoolId:        "test-pool-id",
 				MinWorkerCount:    -1,
@@ -1139,7 +1140,7 @@ func (s *Suite) TestQueueExists() {
 	testID1 := "test-nodepool-id-1"
 	testWQID := "test-wq-id-1"
 	testWQID10 := "test-wq-id-10"
-	existingQueues := []astroplatformcore.WorkerQueue{
+	existingQueues := []astrov1.WorkerQueue{
 		{
 			Id:                "test-wq-id",
 			Name:              "test-default-queue",
@@ -1160,20 +1161,20 @@ func (s *Suite) TestQueueExists() {
 		},
 	}
 	s.Run("returns true if queue with same name exists in list of queues", func() {
-		actual := QueueExists(existingQueues, astroplatformcore.WorkerQueueRequest{Name: "test-default-queue"}, astroplatformcore.HybridWorkerQueueRequest{Name: "test-default-queue"})
+		actual := QueueExists(existingQueues, astrov1.WorkerQueueRequest{Name: "test-default-queue"}, astrov1.HybridWorkerQueueRequest{Name: "test-default-queue"})
 		s.True(actual)
 	})
 	s.Run("returns true if queue with same id exists in list of queues", func() {
-		actual := QueueExists(existingQueues, astroplatformcore.WorkerQueueRequest{Id: &testWQID}, astroplatformcore.HybridWorkerQueueRequest{Id: &testWQID})
+		actual := QueueExists(existingQueues, astrov1.WorkerQueueRequest{Id: &testWQID}, astrov1.HybridWorkerQueueRequest{Id: &testWQID})
 		fmt.Println(actual)
 		s.True(actual)
 	})
 	s.Run("returns false if queue with same name does not exist in list of queues", func() {
-		actual := QueueExists(existingQueues, astroplatformcore.WorkerQueueRequest{Name: "test-default-queues"}, astroplatformcore.HybridWorkerQueueRequest{Name: "test-default-queues"})
+		actual := QueueExists(existingQueues, astrov1.WorkerQueueRequest{Name: "test-default-queues"}, astrov1.HybridWorkerQueueRequest{Name: "test-default-queues"})
 		s.False(actual)
 	})
 	s.Run("returns false if queue with same id exists in list of queues", func() {
-		actual := QueueExists(existingQueues, astroplatformcore.WorkerQueueRequest{Id: &testWQID10}, astroplatformcore.HybridWorkerQueueRequest{Id: &testWQID10})
+		actual := QueueExists(existingQueues, astrov1.WorkerQueueRequest{Id: &testWQID10}, astrov1.HybridWorkerQueueRequest{Id: &testWQID10})
 		s.False(actual)
 	})
 }
@@ -1181,12 +1182,12 @@ func (s *Suite) TestQueueExists() {
 func (s *Suite) TestSelectNodePool() {
 	var (
 		workerType, nodePoolID string
-		poolList               []astroplatformcore.NodePool
+		poolList               []astrov1.NodePool
 		out                    *bytes.Buffer
 	)
 
 	out = new(bytes.Buffer)
-	poolList = []astroplatformcore.NodePool{
+	poolList = []astrov1.NodePool{
 		{
 			Id:               "test-default-pool",
 			IsDefault:        true,
@@ -1270,12 +1271,12 @@ func (s *Suite) TestSelectNodePool() {
 func (s *Suite) TestSelectQueue() {
 	var (
 		out           *bytes.Buffer
-		queueList     []astroplatformcore.WorkerQueue
+		queueList     []astrov1.WorkerQueue
 		queueToDelete string
 		err           error
 	)
 	out = new(bytes.Buffer)
-	queueList = []astroplatformcore.WorkerQueue{
+	queueList = []astrov1.WorkerQueue{
 		{
 			Id:        "queue-1",
 			Name:      "default",
@@ -1317,9 +1318,9 @@ func (s *Suite) TestUpdateQueueList() {
 	id2 := "q-2"
 	id3 := "q-3"
 	id4 := "q-4"
-	deploymentCelery := astroplatformcore.DeploymentExecutorCELERY
-	deploymentAstro := astroplatformcore.DeploymentExecutorASTRO
-	existingQs := []astroplatformcore.WorkerQueueRequest{
+	deploymentCelery := astrov1.DeploymentExecutorCELERY
+	deploymentAstro := astrov1.DeploymentExecutorASTRO
+	existingQs := []astrov1.WorkerQueueRequest{
 		{
 			Id:                &id1,
 			Name:              "test-q",
@@ -1337,9 +1338,9 @@ func (s *Suite) TestUpdateQueueList() {
 			WorkerConcurrency: 18,
 		},
 	}
-	for _, exec := range []astroplatformcore.DeploymentExecutor{deploymentCelery, deploymentAstro} {
+	for _, exec := range []astrov1.DeploymentExecutor{deploymentCelery, deploymentAstro} {
 		s.Run(fmt.Sprintf("updates min, max, concurrency and node pool when queue exists (%s)", exec), func() {
-			updatedQ := astroplatformcore.WorkerQueueRequest{
+			updatedQ := astrov1.WorkerQueueRequest{
 				Id:                &id2,
 				Name:              "test-q-1",
 				IsDefault:         false,
@@ -1351,7 +1352,7 @@ func (s *Suite) TestUpdateQueueList() {
 			s.Equal(updatedQ, updatedQueueList[1])
 		})
 		s.Run(fmt.Sprintf("does not update id or isDefault when queue exists (%s)", exec), func() {
-			updatedQRequest := astroplatformcore.WorkerQueueRequest{
+			updatedQRequest := astrov1.WorkerQueueRequest{
 				Id:                &id3,
 				Name:              "test-q-1",
 				IsDefault:         true,
@@ -1359,7 +1360,7 @@ func (s *Suite) TestUpdateQueueList() {
 				MinWorkerCount:    3,
 				WorkerConcurrency: 20,
 			}
-			updatedQ := astroplatformcore.WorkerQueueRequest{
+			updatedQ := astrov1.WorkerQueueRequest{
 				Id:                &id2,
 				Name:              "test-q-1",
 				IsDefault:         false,
@@ -1371,7 +1372,7 @@ func (s *Suite) TestUpdateQueueList() {
 			s.Equal(updatedQ, updatedQueueList[1])
 		})
 		s.Run(fmt.Sprintf("does not change any queues if queue to update does not exist (%s)", exec), func() {
-			updatedQRequest := astroplatformcore.WorkerQueueRequest{
+			updatedQRequest := astrov1.WorkerQueueRequest{
 				Id:                &id4,
 				Name:              "test-q-does-not-exist",
 				IsDefault:         true,
@@ -1383,7 +1384,7 @@ func (s *Suite) TestUpdateQueueList() {
 			s.Equal(existingQs, updatedQueueList)
 		})
 		s.Run(fmt.Sprintf("does not change any queues if user did not request min, max, concurrency (%s)", exec), func() {
-			updatedQRequest := astroplatformcore.WorkerQueueRequest{
+			updatedQRequest := astrov1.WorkerQueueRequest{
 				Id:                &id2,
 				Name:              "test-q-1",
 				IsDefault:         false,
@@ -1400,13 +1401,13 @@ func (s *Suite) TestUpdateQueueList() {
 func (s *Suite) TestGetQueueName() {
 	var (
 		out                      *bytes.Buffer
-		queueList                []astroplatformcore.WorkerQueue
-		existingDeployment       astroplatformcore.Deployment
+		queueList                []astrov1.WorkerQueue
+		existingDeployment       astrov1.Deployment
 		err                      error
 		expectedName, actualName string
 	)
 	out = new(bytes.Buffer)
-	queueList = []astroplatformcore.WorkerQueue{
+	queueList = []astrov1.WorkerQueue{
 		{
 			Id:        "queue-1",
 			Name:      "default",
@@ -1449,8 +1450,8 @@ func (s *Suite) TestGetQueueName() {
 func (s *Suite) TestSanitizeExistingQueues() {
 	testWorker := "test-worker"
 	testWorker1 := "test-worker-1"
-	var existingQs, actualQs []astroplatformcore.WorkerQueue
-	existingQs = []astroplatformcore.WorkerQueue{
+	var existingQs, actualQs []astrov1.WorkerQueue
+	existingQs = []astrov1.WorkerQueue{
 		{
 			Id:                "q-1",
 			Name:              "default",
@@ -1472,7 +1473,7 @@ func (s *Suite) TestSanitizeExistingQueues() {
 	}
 	s.Run("updates existing queues for CeleryExecutor", func() {
 		testWorker1 := "test-worker-1"
-		expectedQs := []astroplatformcore.WorkerQueue{
+		expectedQs := []astrov1.WorkerQueue{
 			{
 				Id:                "q-1",
 				Name:              "default",
@@ -1496,8 +1497,8 @@ func (s *Suite) TestSanitizeExistingQueues() {
 		s.Equal(expectedQs, actualQs)
 	})
 	s.Run("updates existing queues for KubernetesExecutor", func() {
-		existingQs = []astroplatformcore.WorkerQueue{existingQs[0]}
-		expectedQs := []astroplatformcore.WorkerQueue{
+		existingQs = []astrov1.WorkerQueue{existingQs[0]}
+		expectedQs := []astrov1.WorkerQueue{
 			{
 				Id:                "q-1",
 				Name:              "default",

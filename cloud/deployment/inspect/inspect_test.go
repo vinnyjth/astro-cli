@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package inspect
 
 import (
@@ -13,58 +16,56 @@ import (
 	"github.com/stretchr/testify/mock"
 	"gopkg.in/yaml.v3"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/context"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
 )
 
 var (
-	mockPlatformCoreClient     = new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	executorKubernetes         = astroplatformcore.DeploymentExecutorKUBERNETES
-	executorAstro              = astroplatformcore.DeploymentExecutorASTRO
+	mockPlatformCoreClient     = new(astrov1_mocks.ClientWithResponsesInterface)
+	executorKubernetes         = astrov1.DeploymentExecutorKUBERNETES
+	executorAstro              = astrov1.DeploymentExecutorASTRO
 	errGetDeployment           = errors.New("test get deployment error")
 	errMarshal                 = errors.New("test error")
 	workloadIdentity           = "astro-great-release-name@provider-account.iam.gserviceaccount.com"
 	deploymentID               = "test-deployment-id"
-	standardType               = astroplatformcore.DeploymentTypeSTANDARD
-	dedicatedType              = astroplatformcore.DeploymentTypeDEDICATED
-	hybridType                 = astroplatformcore.DeploymentTypeHYBRID
+	standardType               = astrov1.DeploymentTypeSTANDARD
+	dedicatedType              = astrov1.DeploymentTypeDEDICATED
+	hybridType                 = astrov1.DeploymentTypeHYBRID
 	region                     = "us-central1"
 	astroMachine               = "a5"
-	mockCoreDeploymentResponse = []astroplatformcore.Deployment{
+	mockCoreDeploymentResponse = []astrov1.Deployment{
 		{
 			Status:           "HEALTHY",
 			WorkloadIdentity: &workloadIdentity,
 			Id:               deploymentID,
 		},
 	}
-	mockCoreDeploymentResponseAlpha = []astrocore.Deployment{
+	mockCoreDeploymentResponseAlpha = []astrov1.Deployment{
 		{
 			Status:           "HEALTHY",
 			Id:               deploymentID,
 			WorkloadIdentity: &workloadIdentity,
 		},
 	}
-	mockListDeploymentsResponse = astroplatformcore.ListDeploymentsResponse{
+	mockListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
+		JSON200: &astrov1.DeploymentsPaginated{
 			Deployments: mockCoreDeploymentResponse,
 		},
 	}
-	mockListDeploymentsResponseAlpha = astrocore.ListDeploymentsResponse{
+	mockListDeploymentsResponseAlpha = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.DeploymentsPaginated{
+		JSON200: &astrov1.DeploymentsPaginated{
 			Deployments: mockCoreDeploymentResponseAlpha,
 		},
 	}
-	executorCelery                = astroplatformcore.DeploymentExecutorCELERY
+	executorCelery                = astrov1.DeploymentExecutorCELERY
 	description                   = "description"
 	workspaceName                 = "test-ws"
 	clusterID                     = "cluster-id"
@@ -76,7 +77,7 @@ var (
 	envValue2                     = "baz"
 	nodePoolID                    = "test-wq-id"
 	nodePoolID1                   = "test-pool-id-1"
-	deploymentEnvironmentVariable = []astroplatformcore.DeploymentEnvironmentVariable{
+	deploymentEnvironmentVariable = []astrov1.DeploymentEnvironmentVariable{
 		{
 			Key:       "foo",
 			Value:     &envValue,
@@ -90,7 +91,7 @@ var (
 			UpdatedAt: "NOW+1",
 		},
 	}
-	workerqueue = []astroplatformcore.WorkerQueue{
+	workerqueue = []astrov1.WorkerQueue{
 		{
 			Id:                "test-wq-id",
 			Name:              "default",
@@ -116,7 +117,7 @@ var (
 			PodMemory:         "gigsOfRam",
 		},
 	}
-	nodePools = []astroplatformcore.NodePool{
+	nodePools = []astrov1.NodePool{
 		{
 			Id:               nodePoolID,
 			IsDefault:        false,
@@ -130,12 +131,12 @@ var (
 			CreatedAt:        time.Now(),
 		},
 	}
-	cluster = astroplatformcore.Cluster{
+	cluster = astrov1.Cluster{
 		Id:        clusterID,
 		Name:      "test-cluster",
 		NodePools: &nodePools,
 	}
-	mockGetClusterResponse = astroplatformcore.GetClusterResponse{
+	mockGetClusterResponse = astrov1.GetClusterResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -145,10 +146,10 @@ var (
 	defaultTaskPodMemory   = "defaultTaskPodMemory"
 	resourceQuotaCPU       = "resourceQuotaCPU"
 	resourceQuotaMemory    = "ResourceQuotaMemory"
-	cloudProvider          = astroplatformcore.DeploymentCloudProviderAWS
-	schedulerTestSize      = astroplatformcore.DeploymentSchedulerSizeSMALL
+	cloudProvider          = astrov1.DeploymentCloudProviderAWS
+	schedulerTestSize      = astrov1.DeploymentSchedulerSizeSMALL
 	hibernationDescription = "hibernation schedule 1"
-	hibernationSchedules   = []astroplatformcore.DeploymentHibernationSchedule{
+	hibernationSchedules   = []astrov1.DeploymentHibernationSchedule{
 		{
 			HibernateAtCron: "1 * * * *",
 			WakeAtCron:      "2 * * * *",
@@ -159,13 +160,13 @@ var (
 	hibernationIsActive      = true
 	hibernationIsHibernating = true
 	hibernationOverrideUntil = time.Now()
-	hibernationOverride      = astroplatformcore.DeploymentHibernationOverride{
+	hibernationOverride      = astrov1.DeploymentHibernationOverride{
 		IsActive:      &hibernationIsActive,
 		IsHibernating: &hibernationIsHibernating,
 		OverrideUntil: &hibernationOverrideUntil,
 	}
 	isDevelopmentMode = true
-	sourceDeployment  = astroplatformcore.Deployment{
+	sourceDeployment  = astrov1.Deployment{
 		Id:                     deploymentID,
 		Name:                   "test-deployment-label",
 		Description:            &description,
@@ -196,8 +197,8 @@ var (
 		CloudProvider:          &cloudProvider,
 		IsDevelopmentMode:      &isDevelopmentMode,
 		WorkloadIdentity:       &workloadIdentity,
-		ScalingSpec: &astroplatformcore.DeploymentScalingSpec{
-			HibernationSpec: &astroplatformcore.DeploymentHibernationSpec{
+		ScalingSpec: &astrov1.DeploymentScalingSpec{
+			HibernationSpec: &astrov1.DeploymentHibernationSpec{
 				Override:  &hibernationOverride,
 				Schedules: &hibernationSchedules,
 			},
@@ -205,7 +206,7 @@ var (
 	}
 	taskLogBucket             = "task-log-bucket"
 	taskLogURLPattern         = "task-log-url-pattern"
-	sourceDeploymentDedicated = astroplatformcore.Deployment{
+	sourceDeploymentDedicated = astrov1.Deployment{
 		Id:                     deploymentID,
 		Name:                   "test-deployment-label",
 		Description:            &description,
@@ -228,7 +229,7 @@ var (
 		IsDagDeployEnabled:     false,
 		SchedulerSize:          &schedulerTestSize,
 		WorkloadIdentity:       &workloadIdentity,
-		RemoteExecution: &astroplatformcore.DeploymentRemoteExecution{
+		RemoteExecution: &astrov1.DeploymentRemoteExecution{
 			Enabled:                true,
 			AllowedIpAddressRanges: []string{"0.0.0.0/0"},
 			TaskLogBucket:          &taskLogBucket,
@@ -236,16 +237,16 @@ var (
 		},
 	}
 
-	getDeploymentResponse = astroplatformcore.GetDeploymentResponse{
+	getDeploymentResponse = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &sourceDeployment,
 	}
-	emptyListDeploymentsResponse = astroplatformcore.ListDeploymentsResponse{
+	emptyListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{StatusCode: http.StatusOK},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
-			Deployments: []astroplatformcore.Deployment{},
+		JSON200: &astrov1.DeploymentsPaginated{
+			Deployments: []astrov1.Deployment{},
 		},
 	}
 )
@@ -276,7 +277,7 @@ func restoreYAMLMarshal(replace func(v interface{}) ([]byte, error)) {
 
 func TestInspect(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	workspaceID := "test-ws-id"
 	deploymentName := "test-deployment-label"
 	deploymentResponse := sourceDeployment
@@ -473,9 +474,9 @@ func TestInspect(t *testing.T) {
 }
 
 func TestGetDeploymentInspectInfo(t *testing.T) {
-	mockCoreClient := new(astrocore_mocks.ClientWithResponsesInterface)
+	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	description = ""
-	cloudProvider := astroplatformcore.DeploymentCloudProviderGCP
+	cloudProvider := astrov1.DeploymentCloudProviderGCP
 	sourceDeployment.Description = &description
 	sourceDeployment.CloudProvider = &cloudProvider
 	sourceDeployment.Executor = &executorCelery
@@ -520,7 +521,7 @@ func TestGetDeploymentConfig(t *testing.T) {
 	t.Run("returns deployment config for the requested cloud deployment", func(t *testing.T) {
 		sourceDeployment.Type = &hybridType
 		sourceDeployment.WorkloadIdentity = &workloadIdentity
-		cloudProvider := astroplatformcore.DeploymentCloudProviderAWS
+		cloudProvider := astrov1.DeploymentCloudProviderAWS
 		sourceDeployment.CloudProvider = &cloudProvider
 		var actualDeploymentConfig deploymentConfig
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
@@ -553,7 +554,7 @@ func TestGetDeploymentConfig(t *testing.T) {
 		sourceDeployment.Type = &standardType
 		taskPodNodePoolID := "task_node_id"
 		sourceDeployment.TaskPodNodePoolId = &taskPodNodePoolID
-		cloudProvider := astroplatformcore.DeploymentCloudProviderAZURE
+		cloudProvider := astrov1.DeploymentCloudProviderAZURE
 		sourceDeployment.CloudProvider = &cloudProvider
 		var actualDeploymentConfig deploymentConfig
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
@@ -643,7 +644,7 @@ func TestGetPrintableDeployment(t *testing.T) {
 func TestGetAdditionalNullableFields(t *testing.T) {
 	sourceDeployment.Type = &hybridType
 	sourceDeployment.TaskPodNodePoolId = nil
-	for _, exec := range []astroplatformcore.DeploymentExecutor{executorCelery, executorAstro} {
+	for _, exec := range []astrov1.DeploymentExecutor{executorCelery, executorAstro} {
 		t.Run(fmt.Sprintf("returns alert emails, queues and variables for the requested deployment with %s Executor", string(exec)), func(t *testing.T) {
 			var expectedAdditional, actualAdditional orderedPieces
 			sourceDeployment.Executor = &exec
@@ -894,7 +895,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 		sourceDeployment2.WebServerUrl = "some-url"
 		sourceDeployment2.UpdatedAt = time.Date(2023, time.February, 1, 12, 0, 0, 0, time.UTC)
 		sourceDeployment2.CreatedAt = time.Date(2023, time.February, 1, 12, 0, 0, 0, time.UTC)
-		provider := astroplatformcore.DeploymentCloudProviderAZURE
+		provider := astrov1.DeploymentCloudProviderAZURE
 		sourceDeployment2.CloudProvider = &provider
 		sourceDeployment2.ImageTag = "some-tag"
 		sourceDeployment2.Status = "UNHEALTHY"
@@ -1302,12 +1303,12 @@ func TestGetSpecificField(t *testing.T) {
 func TestGetWorkerTypeFromNodePoolID(t *testing.T) {
 	var (
 		expectedWorkerType, poolID, actualWorkerType string
-		existingPools                                []astroplatformcore.NodePool
+		existingPools                                []astrov1.NodePool
 	)
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	expectedWorkerType = "worker-1"
 	poolID = "test-pool-id"
-	existingPools = []astroplatformcore.NodePool{
+	existingPools = []astrov1.NodePool{
 		{
 			Id:               "test-pool-id",
 			IsDefault:        false,

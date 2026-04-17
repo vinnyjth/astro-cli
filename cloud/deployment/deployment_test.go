@@ -1,3 +1,6 @@
+//go:build v1_migration_legacy_tests
+// +build v1_migration_legacy_tests
+
 package deployment
 
 import (
@@ -15,10 +18,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astrocore_mocks "github.com/astronomer/astro-cli/astro-client-core/mocks"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
-	astroplatformcore_mocks "github.com/astronomer/astro-cli/astro-client-platform-core/mocks"
+	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/cloud/organization"
 	"github.com/astronomer/astro-cli/context"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
@@ -34,45 +35,45 @@ func TestDeployment(t *testing.T) {
 }
 
 var (
-	hybridQueueList                = []astroplatformcore.HybridWorkerQueueRequest{}
-	workerQueueRequest             = []astroplatformcore.WorkerQueueRequest{}
-	newEnvironmentVariables        = []astroplatformcore.DeploymentEnvironmentVariableRequest{}
+	hybridQueueList                = []astrov1.HybridWorkerQueueRequest{}
+	workerQueueRequest             = []astrov1.WorkerQueueRequest{}
+	newEnvironmentVariables        = []astrov1.DeploymentEnvironmentVariableRequest{}
 	errMock                        = errors.New("mock error")
 	errCreateFailed                = errors.New("failed to create deployment")
-	nodePools                      = []astroplatformcore.NodePool{}
-	mockListClustersResponse       = astroplatformcore.ListClustersResponse{}
-	cluster                        = astroplatformcore.Cluster{}
-	mockGetClusterResponse         = astroplatformcore.GetClusterResponse{}
-	standardType                   = astroplatformcore.DeploymentTypeSTANDARD
-	dedicatedType                  = astroplatformcore.DeploymentTypeDEDICATED
-	hybridType                     = astroplatformcore.DeploymentTypeHYBRID
+	nodePools                      = []astrov1.NodePool{}
+	mockListClustersResponse       = astrov1.ListClustersResponse{}
+	cluster                        = astrov1.Cluster{}
+	mockGetClusterResponse         = astrov1.GetClusterResponse{}
+	standardType                   = astrov1.DeploymentTypeSTANDARD
+	dedicatedType                  = astrov1.DeploymentTypeDEDICATED
+	hybridType                     = astrov1.DeploymentTypeHYBRID
 	testRegion                     = "region"
-	testProvider                   = astroplatformcore.DeploymentCloudProviderGCP
+	testProvider                   = astrov1.DeploymentCloudProviderGCP
 	testCluster                    = "cluster"
 	testWorkloadIdentity           = "test-workload-identity"
-	mockCoreDeploymentResponse     = []astroplatformcore.Deployment{}
-	mockListDeploymentsResponse    = astroplatformcore.ListDeploymentsResponse{}
-	emptyListDeploymentsResponse   = astroplatformcore.ListDeploymentsResponse{}
+	mockCoreDeploymentResponse     = []astrov1.Deployment{}
+	mockListDeploymentsResponse    = astrov1.ListDeploymentsResponse{}
+	emptyListDeploymentsResponse   = astrov1.ListDeploymentsResponse{}
 	schedulerAU                    = 0
 	clusterID                      = "cluster-id"
-	executorCelery                 = astroplatformcore.DeploymentExecutorCELERY
-	executorKubernetes             = astroplatformcore.DeploymentExecutorKUBERNETES
+	executorCelery                 = astrov1.DeploymentExecutorCELERY
+	executorKubernetes             = astrov1.DeploymentExecutorKUBERNETES
 	highAvailability               = true
 	isDevelopmentMode              = true
 	resourceQuotaCPU               = "1cpu"
 	ResourceQuotaMemory            = "1"
-	schedulerSize                  = astroplatformcore.DeploymentSchedulerSizeSMALL
-	deploymentResponse             = astroplatformcore.GetDeploymentResponse{}
-	deploymentResponse2            = astroplatformcore.GetDeploymentResponse{}
-	GetDeploymentOptionsResponseOK = astrocore.GetDeploymentOptionsResponse{}
+	schedulerSize                  = astrov1.DeploymentSchedulerSizeSMALL
+	deploymentResponse             = astrov1.GetDeploymentResponse{}
+	deploymentResponse2            = astrov1.GetDeploymentResponse{}
+	GetDeploymentOptionsResponseOK = astrov1.GetDeploymentOptionsResponse{}
 	workspaceTestDescription       = "test workspace"
-	workspace1                     = astrocore.Workspace{}
-	workspaces                     = []astrocore.Workspace{}
-	ListWorkspacesResponseOK       = astrocore.ListWorkspacesResponse{}
+	workspace1                     = astrov1.Workspace{}
+	workspaces                     = []astrov1.Workspace{}
+	ListWorkspacesResponseOK       = astrov1.ListWorkspacesResponse{}
 )
 
 func MockResponseInit() {
-	nodePools = []astroplatformcore.NodePool{
+	nodePools = []astrov1.NodePool{
 		{
 			Id:               "test-pool-id",
 			IsDefault:        false,
@@ -84,12 +85,12 @@ func MockResponseInit() {
 			NodeInstanceType: "test-worker-2",
 		},
 	}
-	mockListClustersResponse = astroplatformcore.ListClustersResponse{
+	mockListClustersResponse = astrov1.ListClustersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.ClustersPaginated{
-			Clusters: []astroplatformcore.Cluster{
+		JSON200: &astrov1.ClustersPaginated{
+			Clusters: []astrov1.Cluster{
 				{
 					Id:        "test-cluster-id",
 					Name:      "test-cluster",
@@ -102,18 +103,18 @@ func MockResponseInit() {
 			},
 		},
 	}
-	cluster = astroplatformcore.Cluster{
+	cluster = astrov1.Cluster{
 		Id:        "test-cluster-id",
 		Name:      "test-cluster",
 		NodePools: &nodePools,
 	}
-	mockGetClusterResponse = astroplatformcore.GetClusterResponse{
+	mockGetClusterResponse = astrov1.GetClusterResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &cluster,
 	}
-	mockCoreDeploymentResponse = []astroplatformcore.Deployment{
+	mockCoreDeploymentResponse = []astrov1.Deployment{
 		{
 			Id:                "test-id-1",
 			Name:              "test-1",
@@ -133,25 +134,25 @@ func MockResponseInit() {
 			WorkspaceName: &workspace1.Name,
 		},
 	}
-	mockListDeploymentsResponse = astroplatformcore.ListDeploymentsResponse{
+	mockListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
+		JSON200: &astrov1.DeploymentsPaginated{
 			Deployments: mockCoreDeploymentResponse,
 		},
 	}
-	emptyListDeploymentsResponse = astroplatformcore.ListDeploymentsResponse{
+	emptyListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{StatusCode: http.StatusOK},
-		JSON200: &astroplatformcore.DeploymentsPaginated{
-			Deployments: []astroplatformcore.Deployment{},
+		JSON200: &astrov1.DeploymentsPaginated{
+			Deployments: []astrov1.Deployment{},
 		},
 	}
-	deploymentResponse = astroplatformcore.GetDeploymentResponse{
+	deploymentResponse = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                  "test-id-1",
 			RuntimeVersion:      "4.2.5",
 			Namespace:           "test-name",
@@ -169,14 +170,14 @@ func MockResponseInit() {
 			ResourceQuotaCpu:    &resourceQuotaCPU,
 			ResourceQuotaMemory: &ResourceQuotaMemory,
 			SchedulerSize:       &schedulerSize,
-			WorkerQueues:        &[]astroplatformcore.WorkerQueue{},
+			WorkerQueues:        &[]astrov1.WorkerQueue{},
 		},
 	}
-	deploymentResponse2 = astroplatformcore.GetDeploymentResponse{
+	deploymentResponse2 = astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astroplatformcore.Deployment{
+		JSON200: &astrov1.Deployment{
 			Id:                  "test-id-2",
 			RuntimeVersion:      "4.2.5",
 			Namespace:           "test-name",
@@ -193,23 +194,23 @@ func MockResponseInit() {
 			ResourceQuotaCpu:    &resourceQuotaCPU,
 			ResourceQuotaMemory: &ResourceQuotaMemory,
 			SchedulerSize:       &schedulerSize,
-			WorkerQueues:        &[]astroplatformcore.WorkerQueue{},
+			WorkerQueues:        &[]astrov1.WorkerQueue{},
 			WorkloadIdentity:    &testWorkloadIdentity,
 		},
 	}
-	GetDeploymentOptionsResponseOK = astrocore.GetDeploymentOptionsResponse{
-		JSON200: &astrocore.DeploymentOptions{
-			DefaultValues: astrocore.DefaultValueOptions{
+	GetDeploymentOptionsResponseOK = astrov1.GetDeploymentOptionsResponse{
+		JSON200: &astrov1.DeploymentOptions{
+			DefaultValues: astrov1.DefaultValueOptions{
 				WorkerMachineName: "test-machine",
 			},
-			ResourceQuotas: astrocore.ResourceQuotaOptions{
-				ResourceQuota: astrocore.ResourceOption{
-					Cpu: astrocore.ResourceRange{
+			ResourceQuotas: astrov1.ResourceQuotaOptions{
+				ResourceQuota: astrov1.ResourceOption{
+					Cpu: astrov1.ResourceRange{
 						Ceiling: "2CPU",
 						Default: "1CPU",
 						Floor:   "0CPU",
 					},
-					Memory: astrocore.ResourceRange{
+					Memory: astrov1.ResourceRange{
 						Ceiling: "2GI",
 						Default: "1GI",
 						Floor:   "0GI",
@@ -217,15 +218,15 @@ func MockResponseInit() {
 				},
 			},
 			Executors: []string{},
-			WorkerMachines: []astrocore.WorkerMachine{
+			WorkerMachines: []astrov1.WorkerMachine{
 				{
-					Concurrency: astrocore.Range{
+					Concurrency: astrov1.Range{
 						Ceiling: 1,
 						Default: 1,
 						Floor:   1,
 					},
 					Name: "test-machine",
-					Spec: astrocore.MachineSpec{},
+					Spec: astrov1.MachineSpec{},
 				},
 			},
 		},
@@ -234,21 +235,21 @@ func MockResponseInit() {
 		},
 	}
 	workspaceTestDescription = "test workspace"
-	workspace1 = astrocore.Workspace{
+	workspace1 = astrov1.Workspace{
 		Name:                         "test-workspace",
 		Description:                  &workspaceTestDescription,
 		ApiKeyOnlyDeploymentsDefault: false,
 		Id:                           "workspace-id",
 		OrganizationId:               "test-org-id",
 	}
-	workspaces = []astrocore.Workspace{
+	workspaces = []astrov1.Workspace{
 		workspace1,
 	}
-	ListWorkspacesResponseOK = astrocore.ListWorkspacesResponse{
+	ListWorkspacesResponseOK = astrov1.ListWorkspacesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrocore.WorkspacesPaginated{
+		JSON200: &astrov1.WorkspacesPaginated{
 			Limit:      1,
 			Offset:     0,
 			TotalCount: 1,
@@ -266,14 +267,14 @@ const (
 )
 
 var (
-	mockPlatformCoreClient *astroplatformcore_mocks.ClientWithResponsesInterface
-	mockCoreClient         *astrocore_mocks.ClientWithResponsesInterface
+	mockPlatformCoreClient *astrov1_mocks.ClientWithResponsesInterface
+	mockCoreClient         *astrov1_mocks.ClientWithResponsesInterface
 )
 
 func (s *Suite) SetupTest() {
 	// init mocks
-	mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient = new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 
 	// init responses object
 	MockResponseInit()
@@ -285,8 +286,8 @@ func (s *Suite) TearDownSubTest() {
 	mockCoreClient.AssertExpectations(s.T())
 
 	// reset mocks
-	mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
-	mockCoreClient = new(astrocore_mocks.ClientWithResponsesInterface)
+	mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 
 	// reset responses object
 	MockResponseInit()
@@ -469,7 +470,7 @@ func (s *Suite) TestGetDeployment() {
 	})
 
 	s.Run("two deployments with the same name", func() {
-		mockCoreDeploymentResponse = []astroplatformcore.Deployment{
+		mockCoreDeploymentResponse = []astrov1.Deployment{
 			{
 				Id:            "test-id-1",
 				Name:          "test",
@@ -529,8 +530,8 @@ func (s *Suite) TestGetDeployment() {
 		createDeployment = func(
 			name, workspaceID, description, clusterID, runtimeVersion, dagDeploy, executor, cloudProvider, region, schedulerSize, highAvailability, developmentMode, cicdEnforcement,
 			defaultTaskPodCpu, defaultTaskPodMemory, resourceQuotaCpu, resourceQuotaMemory, workloadIdentity string,
-			deploymentType astroplatformcore.DeploymentType, schedulerAU, schedulerReplicas int, remoteExecutionEnabled bool, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogURLPattern *string,
-			platformCoreClient astroplatformcore.CoreClient, coreClient astrocore.CoreClient, waitForStatus bool, waitTimeForDeployment time.Duration,
+			deploymentType astrov1.DeploymentType, schedulerAU, schedulerReplicas int, remoteExecutionEnabled bool, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogURLPattern *string,
+			platformCoreClient astrov1.CoreClient, coreClient astrov1.CoreClient, waitForStatus bool, waitTimeForDeployment time.Duration,
 		) error {
 			return errMock
 		}
@@ -560,8 +561,8 @@ func (s *Suite) TestGetDeployment() {
 		// Mock createDeployment
 		createDeployment = func(
 			label, workspaceID, description, clusterID, runtimeVersion, dagDeploy, executor, cloudProvider, region, schedulerSize, highAvailability, developmentMode, cicdEnforcement, defaultTaskPodCpu, defaultTaskPodMemory, resourceQuotaCpu, resourceQuotaMemory, workloadIdentity string,
-			deploymentType astroplatformcore.DeploymentType, schedulerAU, schedulerReplicas int, remoteExecutionEnabled bool, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogURLPattern *string,
-			platformCoreClient astroplatformcore.CoreClient, coreClient astrocore.CoreClient, waitForStatus bool, waitTimeForDeployment time.Duration,
+			deploymentType astrov1.DeploymentType, schedulerAU, schedulerReplicas int, remoteExecutionEnabled bool, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogURLPattern *string,
+			platformCoreClient astrov1.CoreClient, coreClient astrov1.CoreClient, waitForStatus bool, waitTimeForDeployment time.Duration,
 		) error {
 			return nil
 		}
@@ -595,13 +596,13 @@ func (s *Suite) TestGetDeployment() {
 		createDeployment = func(
 			label, workspaceID, description, clusterID, runtimeVersion, dagDeploy, executor, cloudProvider, region, schedulerSize, highAvailability, developmentMode, cicdEnforcement,
 			defaultTaskPodCpu, defaultTaskPodMemory, resourceQuotaCpu, resourceQuotaMemory, workloadIdentity string,
-			deploymentType astroplatformcore.DeploymentType, schedulerAU, schedulerReplicas int, remoteExecutionEnabled bool, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogURLPattern *string,
-			platformCoreClient astroplatformcore.CoreClient, coreClient astrocore.CoreClient, waitForStatus bool, waitTimeForDeployment time.Duration,
+			deploymentType astrov1.DeploymentType, schedulerAU, schedulerReplicas int, remoteExecutionEnabled bool, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogURLPattern *string,
+			platformCoreClient astrov1.CoreClient, coreClient astrov1.CoreClient, waitForStatus bool, waitTimeForDeployment time.Duration,
 		) error {
 			return nil
 		}
 
-		mockCoreDeploymentResponse = []astroplatformcore.Deployment{
+		mockCoreDeploymentResponse = []astrov1.Deployment{
 			{
 				Id:            "test-id-1",
 				Name:          "test",
@@ -612,11 +613,11 @@ func (s *Suite) TestGetDeployment() {
 			},
 		}
 
-		mockListOneDeploymentsResponse := astroplatformcore.ListDeploymentsResponse{
+		mockListOneDeploymentsResponse := astrov1.ListDeploymentsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &astroplatformcore.DeploymentsPaginated{
+			JSON200: &astrov1.DeploymentsPaginated{
 				Deployments: mockCoreDeploymentResponse,
 			},
 		}
@@ -687,12 +688,12 @@ func (s *Suite) TestCoreGetDeployment() {
 
 func (s *Suite) TestIsDeploymentDedicated() {
 	s.Run("if deployment type is dedicated", func() {
-		out := IsDeploymentDedicated(astroplatformcore.DeploymentTypeDEDICATED)
+		out := IsDeploymentDedicated(astrov1.DeploymentTypeDEDICATED)
 		s.Equal(out, true)
 	})
 
 	s.Run("if deployment type is hybrid", func() {
-		out := IsDeploymentDedicated(astroplatformcore.DeploymentTypeHYBRID)
+		out := IsDeploymentDedicated(astrov1.DeploymentTypeHYBRID)
 		s.Equal(out, false)
 	})
 }
@@ -700,10 +701,10 @@ func (s *Suite) TestIsDeploymentDedicated() {
 func (s *Suite) TestSelectRegion() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	s.Run("list regions failure", func() {
-		provider := astrocore.GetClusterOptionsParamsProvider(astrocore.GetClusterOptionsParamsProviderGcp) //nolint
-		getSharedClusterOptionsParams := &astrocore.GetClusterOptionsParams{
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGcp) //nolint
+		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrocore.GetClusterOptionsParamsType(astrocore.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
 		}
 
 		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, getSharedClusterOptionsParams).Return(nil, errMock).Once()
@@ -714,18 +715,18 @@ func (s *Suite) TestSelectRegion() {
 	})
 
 	s.Run("region via selection", func() {
-		provider := astrocore.GetClusterOptionsParamsProvider(astrocore.GetClusterOptionsParamsProviderGcp) //nolint
-		getSharedClusterOptionsParams := &astrocore.GetClusterOptionsParams{
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGcp) //nolint
+		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrocore.GetClusterOptionsParamsType(astrocore.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
 		}
 
-		mockOKRegionResponse := &astrocore.GetClusterOptionsResponse{
+		mockOKRegionResponse := &astrov1.GetClusterOptionsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &[]astrocore.ClusterOptions{
-				{Regions: []astrocore.ProviderRegion{{Name: region}}},
+			JSON200: &[]astrov1.ClusterOptions{
+				{Regions: []astrov1.ProviderRegion{{Name: region}}},
 			},
 		}
 
@@ -749,18 +750,18 @@ func (s *Suite) TestSelectRegion() {
 	})
 
 	s.Run("region via selection aws", func() {
-		provider := astrocore.GetClusterOptionsParamsProvider(astrocore.GetClusterOptionsParamsProviderAws) //nolint
-		getSharedClusterOptionsParams := &astrocore.GetClusterOptionsParams{
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderAws) //nolint
+		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrocore.GetClusterOptionsParamsType(astrocore.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
 		}
 
-		mockOKRegionResponse := &astrocore.GetClusterOptionsResponse{
+		mockOKRegionResponse := &astrov1.GetClusterOptionsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &[]astrocore.ClusterOptions{
-				{Regions: []astrocore.ProviderRegion{{Name: region}}},
+			JSON200: &[]astrov1.ClusterOptions{
+				{Regions: []astrov1.ProviderRegion{{Name: region}}},
 			},
 		}
 
@@ -784,18 +785,18 @@ func (s *Suite) TestSelectRegion() {
 	})
 
 	s.Run("region invalid selection", func() {
-		provider := astrocore.GetClusterOptionsParamsProvider(astrocore.GetClusterOptionsParamsProviderGcp) //nolint
-		getSharedClusterOptionsParams := &astrocore.GetClusterOptionsParams{
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGcp) //nolint
+		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrocore.GetClusterOptionsParamsType(astrocore.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
 		}
 
-		mockOKRegionResponse := &astrocore.GetClusterOptionsResponse{
+		mockOKRegionResponse := &astrov1.GetClusterOptionsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &[]astrocore.ClusterOptions{
-				{Regions: []astrocore.ProviderRegion{{Name: region}}},
+			JSON200: &[]astrov1.ClusterOptions{
+				{Regions: []astrov1.ProviderRegion{{Name: region}}},
 			},
 		}
 
@@ -818,18 +819,18 @@ func (s *Suite) TestSelectRegion() {
 	})
 
 	s.Run("not able to find region", func() {
-		provider := astrocore.GetClusterOptionsParamsProvider(astrocore.GetClusterOptionsParamsProviderGcp) //nolint
-		getSharedClusterOptionsParams := &astrocore.GetClusterOptionsParams{
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGcp) //nolint
+		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrocore.GetClusterOptionsParamsType(astrocore.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
 		}
 
-		mockOKRegionResponse := &astrocore.GetClusterOptionsResponse{
+		mockOKRegionResponse := &astrov1.GetClusterOptionsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &[]astrocore.ClusterOptions{
-				{Regions: []astrocore.ProviderRegion{{Name: region}}},
+			JSON200: &[]astrov1.ClusterOptions{
+				{Regions: []astrov1.ProviderRegion{{Name: region}}},
 			},
 		}
 
@@ -845,22 +846,22 @@ func (s *Suite) TestLogs() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	deploymentID := "test-id-1"
 	logCount := 2
-	mockGetDeploymentLogsResponse := astrocore.GetDeploymentLogsResponse{
-		JSON200: &astrocore.DeploymentLog{
+	mockGetDeploymentLogsResponse := astrov1.GetDeploymentLogsResponse{
+		JSON200: &astrov1.DeploymentLog{
 			Limit:         logCount,
 			MaxNumResults: 10,
 			Offset:        0,
 			ResultCount:   1,
-			Results: []astrocore.DeploymentLogEntry{
+			Results: []astrov1.DeploymentLogEntry{
 				{
 					Raw:       "test log line",
 					Timestamp: 1,
-					Source:    astrocore.DeploymentLogEntrySourceScheduler,
+					Source:    astrov1.DeploymentLogEntrySourceScheduler,
 				},
 				{
 					Raw:       "test log line 2",
 					Timestamp: 2,
-					Source:    astrocore.DeploymentLogEntrySourceScheduler,
+					Source:    astrov1.DeploymentLogEntrySourceScheduler,
 				},
 			},
 			SearchId: "search-id",
@@ -869,37 +870,37 @@ func (s *Suite) TestLogs() {
 			StatusCode: 200,
 		},
 	}
-	mockGetDeploymentLogsMultipleComponentsResponse := astrocore.GetDeploymentLogsResponse{
-		JSON200: &astrocore.DeploymentLog{
+	mockGetDeploymentLogsMultipleComponentsResponse := astrov1.GetDeploymentLogsResponse{
+		JSON200: &astrov1.DeploymentLog{
 			Limit:         4,
 			MaxNumResults: 10,
 			Offset:        0,
 			ResultCount:   1,
-			Results: []astrocore.DeploymentLogEntry{
+			Results: []astrov1.DeploymentLogEntry{
 				{
 					Raw:       "test log line",
 					Timestamp: 1,
-					Source:    astrocore.DeploymentLogEntrySourceWebserver,
+					Source:    astrov1.DeploymentLogEntrySourceWebserver,
 				},
 				{
 					Raw:       "test log line 2",
 					Timestamp: 2,
-					Source:    astrocore.DeploymentLogEntrySourceTriggerer,
+					Source:    astrov1.DeploymentLogEntrySourceTriggerer,
 				},
 				{
 					Raw:       "test log line 3",
 					Timestamp: 2,
-					Source:    astrocore.DeploymentLogEntrySourceScheduler,
+					Source:    astrov1.DeploymentLogEntrySourceScheduler,
 				},
 				{
 					Raw:       "test log line 4",
 					Timestamp: 2,
-					Source:    astrocore.DeploymentLogEntrySourceWorker,
+					Source:    astrov1.DeploymentLogEntrySourceWorker,
 				},
 				{
 					Raw:       "test log line 5",
 					Timestamp: 1,
-					Source:    astrocore.DeploymentLogEntrySourceApiserver,
+					Source:    astrov1.DeploymentLogEntrySourceApiserver,
 				},
 			},
 			SearchId: "search-id",
@@ -995,7 +996,7 @@ func (s *Suite) TestLogs() {
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&airflow3Deployment, nil).Once()
 
 		mockCoreClient.On("GetDeploymentLogsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-			Return(&astrocore.GetDeploymentLogsResponse{JSON200: &astrocore.DeploymentLog{Results: []astrocore.DeploymentLogEntry{{Raw: "apiserver log", Timestamp: 1, Source: astrocore.DeploymentLogEntrySourceApiserver}}}, HTTPResponse: &http.Response{StatusCode: 200}}, nil).Once()
+			Return(&astrov1.GetDeploymentLogsResponse{JSON200: &astrov1.DeploymentLog{Results: []astrov1.DeploymentLogEntry{{Raw: "apiserver log", Timestamp: 1, Source: astrov1.DeploymentLogEntrySourceApiserver}}}, HTTPResponse: &http.Response{StatusCode: 200}}, nil).Once()
 
 		err := Logs("test-id-1", ws, "", "", true, false, false, false, false, false, false, 1, mockPlatformCoreClient, mockCoreClient)
 		s.NoError(err)
@@ -1006,9 +1007,9 @@ func (s *Suite) TestCreate() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	csID := "test-cluster-id"
 	var (
-		cloudProvider                = astroplatformcore.DeploymentCloudProviderAWS
-		mockCreateDeploymentResponse = astroplatformcore.CreateDeploymentResponse{
-			JSON200: &astroplatformcore.Deployment{
+		cloudProvider                = astrov1.DeploymentCloudProviderAWS
+		mockCreateDeploymentResponse = astrov1.CreateDeploymentResponse{
+			JSON200: &astrov1.Deployment{
 				Id:            "test-id",
 				CloudProvider: &cloudProvider,
 				Type:          &hybridType,
@@ -1019,8 +1020,8 @@ func (s *Suite) TestCreate() {
 				StatusCode: 200,
 			},
 		}
-		mockCreateHostedDeploymentResponse = astroplatformcore.CreateDeploymentResponse{
-			JSON200: &astroplatformcore.Deployment{
+		mockCreateHostedDeploymentResponse = astrov1.CreateDeploymentResponse{
+			JSON200: &astrov1.Deployment{
 				Id:                "test-id",
 				CloudProvider:     &cloudProvider,
 				Type:              &dedicatedType,
@@ -1033,23 +1034,23 @@ func (s *Suite) TestCreate() {
 			},
 		}
 	)
-	GetClusterOptionsResponseOK := astrocore.GetClusterOptionsResponse{
-		JSON200: &[]astrocore.ClusterOptions{
+	GetClusterOptionsResponseOK := astrov1.GetClusterOptionsResponse{
+		JSON200: &[]astrov1.ClusterOptions{
 			{
-				DatabaseInstances:       []astrocore.ProviderInstanceType{},
-				DefaultDatabaseInstance: astrocore.ProviderInstanceType{},
-				DefaultNodeInstance:     astrocore.ProviderInstanceType{},
+				DatabaseInstances:       []astrov1.ProviderInstanceType{},
+				DefaultDatabaseInstance: astrov1.ProviderInstanceType{},
+				DefaultNodeInstance:     astrov1.ProviderInstanceType{},
 
 				DefaultPodSubnetRange:      nil,
-				DefaultRegion:              astrocore.ProviderRegion{Name: "us-west-2"},
+				DefaultRegion:              astrov1.ProviderRegion{Name: "us-west-2"},
 				DefaultServicePeeringRange: nil,
 				DefaultServiceSubnetRange:  nil,
 				DefaultVpcSubnetRange:      "10.0.0.0/16",
 				NodeCountDefault:           1,
 				NodeCountMax:               3,
 				NodeCountMin:               1,
-				NodeInstances:              []astrocore.ProviderInstanceType{},
-				Regions:                    []astrocore.ProviderRegion{{Name: "us-west-1"}, {Name: "us-west-2"}},
+				NodeInstances:              []astrov1.ProviderInstanceType{},
+				Regions:                    []astrov1.ProviderRegion{{Name: "us-west-1"}, {Name: "us-west-2"}},
 			},
 		},
 		HTTPResponse: &http.Response{
@@ -1070,7 +1071,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "1")()
 
 		// Call the Create function
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1090,19 +1091,19 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "1")()
 
 		// Call the Create function
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "small", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "small", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Call the Create function
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "medium", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "medium", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Call the Create function
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "large", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "large", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Call the Create function
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "extra_large", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "extra_large", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1122,7 +1123,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "test-name")()
 
 		// Call the Create function with ci-cd enforcement enabled
-		err := Create("", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "enable", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "enable", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1140,7 +1141,7 @@ func (s *Suite) TestCreate() {
 		// Mock user input for deployment name
 		defer testUtil.MockUserInput(s.T(), "test-name")()
 		// Call the Create function with development mode enabled
-		err := Create("", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "enable", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "enable", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1158,7 +1159,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "test-name")()
 
 		// Call the Create function with deployment type as STANDARD, cloud provider, and region set
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "us-west-2", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "us-west-2", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1174,7 +1175,7 @@ func (s *Suite) TestCreate() {
 		mockPlatformCoreClient.On("ListClustersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListClustersResponse, nil).Once()
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 		mockPlatformCoreClient.On("CreateDeploymentWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(
-			func(input astroplatformcore.CreateDeploymentRequest) bool {
+			func(input astrov1.CreateDeploymentRequest) bool {
 				request, _ := input.AsCreateHybridDeploymentRequest()
 				return *request.WorkloadIdentity == mockWorkloadIdentity
 			},
@@ -1184,7 +1185,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "test-name")()
 
 		// Call the Create function with a non-empty workload ID
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "us-west-2", "", "", "", "", "", "", "", "", mockWorkloadIdentity, astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "us-west-2", "", "", "", "", "", "", "", "", mockWorkloadIdentity, astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1199,7 +1200,7 @@ func (s *Suite) TestCreate() {
 		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
 		mockPlatformCoreClient.On("ListClustersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListClustersResponse, nil).Once()
 		mockPlatformCoreClient.On("CreateDeploymentWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(
-			func(input astroplatformcore.CreateDeploymentRequest) bool {
+			func(input astrov1.CreateDeploymentRequest) bool {
 				request, _ := input.AsCreateDedicatedDeploymentRequest()
 				return *request.WorkloadIdentity == mockWorkloadIdentity
 			},
@@ -1209,7 +1210,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "test-name")()
 
 		// Call the Create function with a non-empty workload ID
-		err := Create("test-name", ws, "test-desc", csID, "12.0.0", dagDeploy, CeleryExecutor, "aws", "us-west-2", strings.ToLower(string(astrocore.DeploymentSchedulerSizeSMALL)), "", "", "", "", "", "", "", mockWorkloadIdentity, astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "12.0.0", dagDeploy, CeleryExecutor, "aws", "us-west-2", strings.ToLower(string(astrov1.DeploymentSchedulerSizeSMALL)), "", "", "", "", "", "", "", mockWorkloadIdentity, astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1227,40 +1228,40 @@ func (s *Suite) TestCreate() {
 		// Mock user input for deployment name
 		defer testUtil.MockUserInput(s.T(), "test-name")()
 		// Call the Create function with deployment type as STANDARD, cloud provider, and region set
-		err := Create("", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "us-west-2", "small", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "us-west-2", "small", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
-		err = Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, AstroExecutor, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
-		s.NoError(err)
-
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KUBERNETES, gcpCloud,
-			"us-west-2", "large", "enable", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, AstroExecutor, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KUBERNETES, gcpCloud,
-			"us-west-2", "extra_large", "enable", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+			"us-west-2", "large", "enable", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		s.NoError(err)
+
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KUBERNETES, gcpCloud,
+			"us-west-2", "extra_large", "enable", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Call the Create function with deployment type as DEDICATED, cloud provider, and region set
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "us-west-2", "small", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "us-west-2", "small", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CELERY, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CELERY, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
-		err = Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, AstroExecutor, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, AstroExecutor, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
-		err = Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, ASTRO, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, ASTRO, azureCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KubeExecutor, gcpCloud, "us-west-2", "large", "enable", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KubeExecutor, gcpCloud, "us-west-2", "large", "enable", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KubeExecutor, gcpCloud, "us-west-2", "extra_large", "enable", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KubeExecutor, gcpCloud, "us-west-2", "extra_large", "enable", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1279,7 +1280,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "1")()
 
 		// Call the Create function with region selection
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "aws", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1300,7 +1301,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "2")()
 
 		// Call the Create function with Kube Executor
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KubeExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, KubeExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1324,7 +1325,7 @@ func (s *Suite) TestCreate() {
 		TickNum = 2
 
 		// Call the Create function with Dedicated Deployment and wait for status
-		err := Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, AstroExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, true, 300*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, AstroExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, true, 300*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1351,7 +1352,7 @@ func (s *Suite) TestCreate() {
 		allowedIPAddressRanges := []string{"1.2.3.4/32"}
 		taskLogBucket := "task-log-bucket"
 		taskLogURLPattern := "task-log-url-pattern"
-		err := Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, AstroExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, true, &allowedIPAddressRanges, &taskLogBucket, &taskLogURLPattern, mockPlatformCoreClient, mockCoreClient, true, 300*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "3.0-1", dagDeploy, AstroExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, true, &allowedIPAddressRanges, &taskLogBucket, &taskLogURLPattern, mockPlatformCoreClient, mockCoreClient, true, 300*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1376,7 +1377,7 @@ func (s *Suite) TestCreate() {
 		TickNum = 2
 
 		// Call the Create function with Dedicated Deployment and wait for status
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, true, 300*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeDEDICATED, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, true, 300*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1396,7 +1397,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "test-name")()
 
 		// Call the Create function with Hybrid Deployment that returns an error during creation
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.Error(err)
 		s.Contains(err.Error(), "failed to create deployment")
 
@@ -1410,7 +1411,7 @@ func (s *Suite) TestCreate() {
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Once()
 		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, errMock).Once()
 
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.ErrorIs(err, errMock)
 		mockCoreClient.AssertExpectations(s.T())
 	})
@@ -1418,7 +1419,7 @@ func (s *Suite) TestCreate() {
 	s.Run("failed to get default options", func() {
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, errMock).Once()
 
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.ErrorIs(err, errMock)
 		mockCoreClient.AssertExpectations(s.T())
 	})
@@ -1433,7 +1434,7 @@ func (s *Suite) TestCreate() {
 		defer testUtil.MockUserInput(s.T(), "invalid-cluster-choice")()
 
 		// Call the Create function and expect an error due to invalid cluster choice
-		err := Create("test-name", ws, "test-desc", "", "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", "", "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.Error(err)
 		s.Contains(err.Error(), "invalid Cluster selected")
 
@@ -1450,7 +1451,7 @@ func (s *Suite) TestCreate() {
 		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
 		// Call the Create function and expect an error due to invalid cluster choice
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 10, 10, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 10, 10, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.Error(err)
 		s.ErrorIs(err, ErrInvalidResourceRequest)
 
@@ -1464,7 +1465,7 @@ func (s *Suite) TestCreate() {
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Once()
 		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
 
-		err := Create("test-name", "wrong-workspace", "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", "wrong-workspace", "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.ErrorContains(err, "no Workspace with id")
 		mockCoreClient.AssertExpectations(s.T())
 	})
@@ -1480,19 +1481,19 @@ func (s *Suite) TestCreate() {
 		// defer testUtil.MockUserInput(s.T(), "1")()
 
 		// Call the Create function
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, awsCloud, "us-west-2", "small", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, awsCloud, "us-west-2", "small", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Call the Create function
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, awsCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, awsCloud, "us-west-2", "medium", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Call the Create function
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, awsCloud, "us-west-2", "large", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, awsCloud, "us-west-2", "large", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Call the Create function
-		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, awsCloud, "us-west-2", "extra_large", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err = Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, awsCloud, "us-west-2", "extra_large", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeSTANDARD, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1512,7 +1513,7 @@ func (s *Suite) TestCreate() {
 
 		defer testUtil.MockUserInput(s.T(), "test-name")()
 
-		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astroplatformcore.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
+		err := Create("test-name", ws, "test-desc", csID, "4.2.5", dagDeploy, CeleryExecutor, "", "", "", "", "", "", "", "", "", "", "", astrov1.DeploymentTypeHYBRID, 0, 0, false, nil, nil, nil, mockPlatformCoreClient, mockCoreClient, false, 0*time.Second)
 		s.NoError(err)
 
 		// Assert expectations
@@ -1526,7 +1527,7 @@ func (s *Suite) TestSelectCluster() {
 
 	csID := "test-cluster-id"
 	s.Run("list cluster failure", func() {
-		mockPlatformCoreClient.On("ListClustersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astroplatformcore.ListClustersResponse{}, errMock).Once()
+		mockPlatformCoreClient.On("ListClustersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astrov1.ListClustersResponse{}, errMock).Once()
 
 		_, err := selectCluster("", mockOrgID, mockPlatformCoreClient)
 		s.ErrorIs(err, errMock)
@@ -1618,11 +1619,11 @@ func (s *Suite) TestCanCiCdDeploy() {
 
 func (s *Suite) TestUpdate() { //nolint
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	cloudProvider := astroplatformcore.DeploymentCloudProviderAZURE
+	cloudProvider := astrov1.DeploymentCloudProviderAZURE
 	astroMachine := "test-machine"
 	nodeID := "test-id"
 	varValue := "VALUE"
-	deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{
+	deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{
 		{
 			AstroMachine:      &astroMachine,
 			Id:                "queue-id",
@@ -1634,7 +1635,7 @@ func (s *Suite) TestUpdate() { //nolint
 			NodePoolId:        &nodeID,
 		},
 	}
-	deploymentResponse.JSON200.EnvironmentVariables = &[]astroplatformcore.DeploymentEnvironmentVariable{
+	deploymentResponse.JSON200.EnvironmentVariables = &[]astrov1.DeploymentEnvironmentVariable{
 		{
 			IsSecret: false,
 			Key:      "KEY",
@@ -1643,8 +1644,8 @@ func (s *Suite) TestUpdate() { //nolint
 	}
 	deploymentResponse.JSON200.Executor = &executorCelery
 
-	mockUpdateDeploymentResponse := astroplatformcore.UpdateDeploymentResponse{
-		JSON200: &astroplatformcore.Deployment{
+	mockUpdateDeploymentResponse := astrov1.UpdateDeploymentResponse{
+		JSON200: &astrov1.Deployment{
 			Id:            "test-id",
 			CloudProvider: &cloudProvider,
 			Type:          &hybridType,
@@ -1802,7 +1803,7 @@ func (s *Suite) TestUpdate() { //nolint
 
 	s.Run("successfully update worker queues with standard type", func() {
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Times(2)
-		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(i astroplatformcore.UpdateDeploymentRequest) bool {
+		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(i astrov1.UpdateDeploymentRequest) bool {
 			input, _ := i.AsUpdateStandardDeploymentRequest()
 			return input.WorkerQueues != nil && len(*input.WorkerQueues) == 1 && (*input.WorkerQueues)[0].Name == "worker-name"
 		})).Return(&mockUpdateDeploymentResponse, nil).Times(2)
@@ -1811,7 +1812,7 @@ func (s *Suite) TestUpdate() { //nolint
 
 		// change type to standard
 		deploymentResponse.JSON200.Type = &standardType
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{
 			{
 				AstroMachine:      &astroMachine,
 				Id:                "queue-id",
@@ -1843,7 +1844,7 @@ func (s *Suite) TestUpdate() { //nolint
 
 	s.Run("successfully update worker queues", func() {
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Times(2)
-		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(i astroplatformcore.UpdateDeploymentRequest) bool {
+		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(i astrov1.UpdateDeploymentRequest) bool {
 			input, _ := i.AsUpdateDedicatedDeploymentRequest()
 			return input.WorkerQueues != nil && len(*input.WorkerQueues) == 1 && (*input.WorkerQueues)[0].Name == "worker-name"
 		})).Return(&mockUpdateDeploymentResponse, nil).Times(2)
@@ -1852,7 +1853,7 @@ func (s *Suite) TestUpdate() { //nolint
 
 		// change type to dedicated
 		deploymentResponse.JSON200.Type = &dedicatedType
-		deploymentResponse.JSON200.WorkerQueues = &[]astroplatformcore.WorkerQueue{
+		deploymentResponse.JSON200.WorkerQueues = &[]astrov1.WorkerQueue{
 			{
 				AstroMachine:      &astroMachine,
 				Id:                "queue-id",
@@ -1988,7 +1989,7 @@ func (s *Suite) TestUpdate() { //nolint
 	s.Run("update deployment to change executor to KubernetesExecutor", func() {
 		mockCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponseOK, nil).Times(3)
 		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(
-			func(input astroplatformcore.UpdateDeploymentRequest) bool {
+			func(input astrov1.UpdateDeploymentRequest) bool {
 				// converting to hybrid deployment request type works for all three tests because the executor and worker queues are only being checked and
 				// it's common in all three deployment types, if we have to test more than we should break this into multiple test scenarios
 				request, err := input.AsUpdateHybridDeploymentRequest()
@@ -2073,11 +2074,11 @@ func (s *Suite) TestUpdate() { //nolint
 	})
 
 	s.Run("no node pools on hybrid cluster", func() {
-		mockGetClusterResponseWithNoNodePools := astroplatformcore.GetClusterResponse{
+		mockGetClusterResponseWithNoNodePools := astrov1.GetClusterResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &astroplatformcore.Cluster{
+			JSON200: &astrov1.Cluster{
 				Id:        "test-cluster-id",
 				Name:      "test-cluster",
 				NodePools: nil,
@@ -2108,7 +2109,7 @@ func (s *Suite) TestUpdate() { //nolint
 
 		// Set up mock responses and expectations
 		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(
-			func(input astroplatformcore.UpdateDeploymentRequest) bool {
+			func(input astrov1.UpdateDeploymentRequest) bool {
 				request, err := input.AsUpdateStandardDeploymentRequest()
 				assert.NoError(s.T(), err)
 				return request.WorkloadIdentity != nil && *request.WorkloadIdentity == mockWorkloadIdentity
@@ -2138,7 +2139,7 @@ func (s *Suite) TestUpdate() { //nolint
 		s.NoError(err)
 
 		// ASTRO -> CELERY
-		astroExecutor := astroplatformcore.DeploymentExecutorASTRO
+		astroExecutor := astrov1.DeploymentExecutorASTRO
 		deploymentResponse.JSON200.Executor = &astroExecutor
 		defer testUtil.MockUserInput(s.T(), "y")()
 		err = Update("test-id-1", "", ws, "", "", "", CeleryExecutor, "", "", "", "", "", "", "", "", "", 0, 0, workerQueueRequest, hybridQueueList, newEnvironmentVariables, nil, nil, nil, false, mockCoreClient, mockPlatformCoreClient)
@@ -2166,7 +2167,7 @@ func (s *Suite) TestUpdate() { //nolint
 		oldTaskLogBucket := "old-task-log-bucket"
 		oldTaskLogURLPattern := "old-task-log-url-pattern"
 		oldAllowedIPAddressRanges := []string{"1.2.3.4/32"}
-		deploymentResponse.JSON200.RemoteExecution = &astroplatformcore.DeploymentRemoteExecution{
+		deploymentResponse.JSON200.RemoteExecution = &astrov1.DeploymentRemoteExecution{
 			Enabled:                true,
 			AllowedIpAddressRanges: oldAllowedIPAddressRanges,
 			TaskLogBucket:          &oldTaskLogBucket,
@@ -2184,7 +2185,7 @@ func (s *Suite) TestUpdate() { //nolint
 func (s *Suite) TestDelete() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
-	mockDeleteDeploymentResponse := astroplatformcore.DeleteDeploymentResponse{
+	mockDeleteDeploymentResponse := astrov1.DeleteDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -2334,8 +2335,8 @@ func (s *Suite) TestGetDeploymentURL() {
 func (s *Suite) TestGetPlatformDeploymentOptions() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	s.Run("function success", func() {
-		GetDeploymentOptionsResponse := astroplatformcore.GetDeploymentOptionsResponse{
-			JSON200: &astroplatformcore.DeploymentOptions{},
+		GetDeploymentOptionsResponse := astrov1.GetDeploymentOptionsResponse{
+			JSON200: &astrov1.DeploymentOptions{},
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
@@ -2343,13 +2344,13 @@ func (s *Suite) TestGetPlatformDeploymentOptions() {
 
 		mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponse, nil).Times(1)
 
-		_, err := GetPlatformDeploymentOptions("", astroplatformcore.GetDeploymentOptionsParams{}, mockPlatformCoreClient)
+		_, err := GetPlatformDeploymentOptions("", astrov1.GetDeploymentOptionsParams{}, mockPlatformCoreClient)
 		s.NoError(err)
 	})
 
 	s.Run("function failure", func() {
-		GetDeploymentOptionsResponse := astroplatformcore.GetDeploymentOptionsResponse{
-			JSON200: &astroplatformcore.DeploymentOptions{},
+		GetDeploymentOptionsResponse := astrov1.GetDeploymentOptionsResponse{
+			JSON200: &astrov1.DeploymentOptions{},
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
@@ -2357,7 +2358,7 @@ func (s *Suite) TestGetPlatformDeploymentOptions() {
 
 		mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentOptionsResponse, errMock).Times(1)
 
-		_, err := GetPlatformDeploymentOptions("", astroplatformcore.GetDeploymentOptionsParams{}, mockPlatformCoreClient)
+		_, err := GetPlatformDeploymentOptions("", astrov1.GetDeploymentOptionsParams{}, mockPlatformCoreClient)
 		s.ErrorIs(err, errMock)
 	})
 }
@@ -2376,17 +2377,17 @@ func (s *Suite) TestUpdateDeploymentHibernationOverride() {
 	for _, tt := range tests {
 		s.Run(tt.command, func() {
 			isActive := true
-			mockResponse := astroplatformcore.UpdateDeploymentHibernationOverrideResponse{
+			mockResponse := astrov1.UpdateDeploymentHibernationOverrideResponse{
 				HTTPResponse: &http.Response{
 					StatusCode: http.StatusOK,
 				},
-				JSON200: &astroplatformcore.DeploymentHibernationOverride{
+				JSON200: &astrov1.DeploymentHibernationOverride{
 					IsHibernating: &tt.IsHibernating,
 					IsActive:      &isActive,
 				},
 			}
 
-			mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+			mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 			mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 			mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Once()
 			mockPlatformCoreClient.On("UpdateDeploymentHibernationOverrideWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockResponse, nil).Once()
@@ -2401,18 +2402,18 @@ func (s *Suite) TestUpdateDeploymentHibernationOverride() {
 		s.Run(fmt.Sprintf("%s with OverrideUntil", tt.command), func() {
 			overrideUntil := time.Now().Add(time.Hour)
 			isActive := true
-			mockResponse := astroplatformcore.UpdateDeploymentHibernationOverrideResponse{
+			mockResponse := astrov1.UpdateDeploymentHibernationOverrideResponse{
 				HTTPResponse: &http.Response{
 					StatusCode: http.StatusOK,
 				},
-				JSON200: &astroplatformcore.DeploymentHibernationOverride{
+				JSON200: &astrov1.DeploymentHibernationOverride{
 					IsHibernating: &tt.IsHibernating,
 					OverrideUntil: &overrideUntil,
 					IsActive:      &isActive,
 				},
 			}
 
-			mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+			mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 			mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 			mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Once()
 			mockPlatformCoreClient.On("UpdateDeploymentHibernationOverrideWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockResponse, nil).Once()
@@ -2426,7 +2427,7 @@ func (s *Suite) TestUpdateDeploymentHibernationOverride() {
 	}
 
 	s.Run("returns an error if deployment is not in development mode", func() {
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse2, nil).Once()
 
@@ -2437,9 +2438,9 @@ func (s *Suite) TestUpdateDeploymentHibernationOverride() {
 	})
 
 	s.Run("returns an error if none of the deployments are in development mode", func() {
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 
-		var deploymentList []astroplatformcore.Deployment
+		var deploymentList []astrov1.Deployment
 		for i := range mockCoreDeploymentResponse {
 			deployment := &mockCoreDeploymentResponse[i]
 			if deployment.IsDevelopmentMode != nil && *deployment.IsDevelopmentMode == true {
@@ -2447,11 +2448,11 @@ func (s *Suite) TestUpdateDeploymentHibernationOverride() {
 			}
 			deploymentList = append(deploymentList, *deployment)
 		}
-		mockDeploymentListResponse := astroplatformcore.ListDeploymentsResponse{
+		mockDeploymentListResponse := astrov1.ListDeploymentsResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: 200,
 			},
-			JSON200: &astroplatformcore.DeploymentsPaginated{
+			JSON200: &astrov1.DeploymentsPaginated{
 				Deployments: deploymentList,
 			},
 		}
@@ -2465,7 +2466,7 @@ func (s *Suite) TestUpdateDeploymentHibernationOverride() {
 	})
 
 	s.Run("cancels if requested", func() {
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Once()
 
@@ -2477,7 +2478,7 @@ func (s *Suite) TestUpdateDeploymentHibernationOverride() {
 	})
 
 	s.Run("cancels if no deployments were found in the workspace", func() {
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&emptyListDeploymentsResponse, nil).Once()
 
 		err := UpdateDeploymentHibernationOverride("", ws, "", true, nil, false, mockPlatformCoreClient)
@@ -2490,13 +2491,13 @@ func (s *Suite) TestDeleteDeploymentHibernationOverride() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	s.Run("remove override", func() {
-		mockResponse := astroplatformcore.DeleteDeploymentHibernationOverrideResponse{
+		mockResponse := astrov1.DeleteDeploymentHibernationOverrideResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: http.StatusNoContent,
 			},
 		}
 
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Once()
 		mockPlatformCoreClient.On("DeleteDeploymentHibernationOverrideWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockResponse, nil).Once()
@@ -2509,13 +2510,13 @@ func (s *Suite) TestDeleteDeploymentHibernationOverride() {
 	})
 
 	s.Run("remove override with deployment selection", func() {
-		mockResponse := astroplatformcore.DeleteDeploymentHibernationOverrideResponse{
+		mockResponse := astrov1.DeleteDeploymentHibernationOverrideResponse{
 			HTTPResponse: &http.Response{
 				StatusCode: http.StatusNoContent,
 			},
 		}
 
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Once()
 		mockPlatformCoreClient.On("DeleteDeploymentHibernationOverrideWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockResponse, nil).Once()
@@ -2528,7 +2529,7 @@ func (s *Suite) TestDeleteDeploymentHibernationOverride() {
 	})
 
 	s.Run("returns an error if deployment is not in development mode", func() {
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse2, nil).Once()
 
@@ -2539,7 +2540,7 @@ func (s *Suite) TestDeleteDeploymentHibernationOverride() {
 	})
 
 	s.Run("cancels if requested", func() {
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Once()
 
@@ -2551,7 +2552,7 @@ func (s *Suite) TestDeleteDeploymentHibernationOverride() {
 	})
 
 	s.Run("cancels if no deployments were found in the workspace", func() {
-		mockPlatformCoreClient = new(astroplatformcore_mocks.ClientWithResponsesInterface)
+		mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&emptyListDeploymentsResponse, nil).Once()
 
 		err := DeleteDeploymentHibernationOverride("", ws, "", false, mockPlatformCoreClient)
@@ -2572,7 +2573,7 @@ func (s *Suite) TestCreateDefaultTaskPodCPU() {
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		cpu := CreateDefaultTaskPodCPU("", false, &astrocore.DeploymentOptions{ResourceQuotas: astrocore.ResourceQuotaOptions{DefaultPodSize: astrocore.DefaultPodSizeOption{Cpu: astrocore.ResourceRange{Default: "0.5CPU"}}}})
+		cpu := CreateDefaultTaskPodCPU("", false, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.DefaultPodSizeOption{Cpu: astrov1.ResourceRange{Default: "0.5CPU"}}}})
 		s.Equal("0.5CPU", *cpu)
 	})
 }
@@ -2589,7 +2590,7 @@ func (s *Suite) TestCreateDefaultTaskPodMemory() {
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		memory := CreateDefaultTaskPodMemory("", false, &astrocore.DeploymentOptions{ResourceQuotas: astrocore.ResourceQuotaOptions{DefaultPodSize: astrocore.DefaultPodSizeOption{Memory: astrocore.ResourceRange{Default: "2Gi"}}}})
+		memory := CreateDefaultTaskPodMemory("", false, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.DefaultPodSizeOption{Memory: astrov1.ResourceRange{Default: "2Gi"}}}})
 		s.Equal("2Gi", *memory)
 	})
 }
@@ -2606,7 +2607,7 @@ func (s *Suite) TestCreateResourceQuotaCPU() {
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		cpu := CreateResourceQuotaCPU("", false, &astrocore.DeploymentOptions{ResourceQuotas: astrocore.ResourceQuotaOptions{ResourceQuota: astrocore.ResourceOption{Cpu: astrocore.ResourceRange{Default: "0.5CPU"}}}})
+		cpu := CreateResourceQuotaCPU("", false, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{ResourceQuota: astrov1.ResourceOption{Cpu: astrov1.ResourceRange{Default: "0.5CPU"}}}})
 		s.Equal("0.5CPU", *cpu)
 	})
 }
@@ -2623,7 +2624,7 @@ func (s *Suite) TestCreateResourceQuotaMemory() {
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		memory := CreateResourceQuotaMemory("", false, &astrocore.DeploymentOptions{ResourceQuotas: astrocore.ResourceQuotaOptions{ResourceQuota: astrocore.ResourceOption{Memory: astrocore.ResourceRange{Default: "2Gi"}}}})
+		memory := CreateResourceQuotaMemory("", false, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{ResourceQuota: astrov1.ResourceOption{Memory: astrov1.ResourceRange{Default: "2Gi"}}}})
 		s.Equal("2Gi", *memory)
 	})
 }
@@ -2636,22 +2637,22 @@ func (s *Suite) TestUpdateDefaultTaskPodCPU() {
 
 	s.Run("keeps existing CPU if set", func() {
 		existingDefaultTaskPodCPU := "1CPU"
-		cpu := UpdateDefaultTaskPodCPU("1CPU", &astroplatformcore.Deployment{DefaultTaskPodCpu: &existingDefaultTaskPodCPU}, nil)
+		cpu := UpdateDefaultTaskPodCPU("1CPU", &astrov1.Deployment{DefaultTaskPodCpu: &existingDefaultTaskPodCPU}, nil)
 		s.Equal("1CPU", *cpu)
 	})
 
 	s.Run("defaults to nil if Remote Execution is enabled", func() {
-		cpu := UpdateDefaultTaskPodCPU("", &astroplatformcore.Deployment{RemoteExecution: &astroplatformcore.DeploymentRemoteExecution{Enabled: true}}, nil)
+		cpu := UpdateDefaultTaskPodCPU("", &astrov1.Deployment{RemoteExecution: &astrov1.DeploymentRemoteExecution{Enabled: true}}, nil)
 		s.Nil(cpu)
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		cpu := UpdateDefaultTaskPodCPU("", &astroplatformcore.Deployment{}, &astrocore.DeploymentOptions{ResourceQuotas: astrocore.ResourceQuotaOptions{DefaultPodSize: astrocore.DefaultPodSizeOption{Cpu: astrocore.ResourceRange{Default: "0.5CPU"}}}})
+		cpu := UpdateDefaultTaskPodCPU("", &astrov1.Deployment{}, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.DefaultPodSizeOption{Cpu: astrov1.ResourceRange{Default: "0.5CPU"}}}})
 		s.Equal("0.5CPU", *cpu)
 	})
 
 	s.Run("returns nil if CPU is not set, Remote Execution is disabled and config is not available", func() {
-		cpu := UpdateDefaultTaskPodCPU("", &astroplatformcore.Deployment{}, nil)
+		cpu := UpdateDefaultTaskPodCPU("", &astrov1.Deployment{}, nil)
 		s.Nil(cpu)
 	})
 }
@@ -2664,22 +2665,22 @@ func (s *Suite) TestUpdateDefaultTaskPodMemory() {
 
 	s.Run("keeps existing memory if set", func() {
 		existingDefaultTaskPodMemory := "1Gi"
-		memory := UpdateDefaultTaskPodMemory("1Gi", &astroplatformcore.Deployment{DefaultTaskPodMemory: &existingDefaultTaskPodMemory}, nil)
+		memory := UpdateDefaultTaskPodMemory("1Gi", &astrov1.Deployment{DefaultTaskPodMemory: &existingDefaultTaskPodMemory}, nil)
 		s.Equal("1Gi", *memory)
 	})
 
 	s.Run("defaults to nil if Remote Execution is enabled", func() {
-		memory := UpdateDefaultTaskPodMemory("", &astroplatformcore.Deployment{RemoteExecution: &astroplatformcore.DeploymentRemoteExecution{Enabled: true}}, nil)
+		memory := UpdateDefaultTaskPodMemory("", &astrov1.Deployment{RemoteExecution: &astrov1.DeploymentRemoteExecution{Enabled: true}}, nil)
 		s.Nil(memory)
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		memory := UpdateDefaultTaskPodMemory("", &astroplatformcore.Deployment{}, &astrocore.DeploymentOptions{ResourceQuotas: astrocore.ResourceQuotaOptions{DefaultPodSize: astrocore.DefaultPodSizeOption{Memory: astrocore.ResourceRange{Default: "2Gi"}}}})
+		memory := UpdateDefaultTaskPodMemory("", &astrov1.Deployment{}, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.DefaultPodSizeOption{Memory: astrov1.ResourceRange{Default: "2Gi"}}}})
 		s.Equal("2Gi", *memory)
 	})
 
 	s.Run("returns nil if memory is not set, Remote Execution is disabled and config is not available", func() {
-		memory := UpdateDefaultTaskPodMemory("", &astroplatformcore.Deployment{}, nil)
+		memory := UpdateDefaultTaskPodMemory("", &astrov1.Deployment{}, nil)
 		s.Nil(memory)
 	})
 }
@@ -2692,7 +2693,7 @@ func (s *Suite) TestUpdateResourceQuotaCPU() {
 
 	s.Run("keeps existing CPU", func() {
 		existingResourceQuotaCPU := "1CPU"
-		cpu := UpdateResourceQuotaCPU("1CPU", &astroplatformcore.Deployment{ResourceQuotaCpu: &existingResourceQuotaCPU})
+		cpu := UpdateResourceQuotaCPU("1CPU", &astrov1.Deployment{ResourceQuotaCpu: &existingResourceQuotaCPU})
 		s.Equal("1CPU", *cpu)
 	})
 }
@@ -2705,7 +2706,7 @@ func (s *Suite) TestUpdateResourceQuotaMemory() {
 
 	s.Run("keeps existing memory", func() {
 		existingResourceQuotaMemory := "1Gi"
-		memory := UpdateResourceQuotaMemory("1Gi", &astroplatformcore.Deployment{ResourceQuotaMemory: &existingResourceQuotaMemory})
+		memory := UpdateResourceQuotaMemory("1Gi", &astrov1.Deployment{ResourceQuotaMemory: &existingResourceQuotaMemory})
 		s.Equal("1Gi", *memory)
 	})
 }

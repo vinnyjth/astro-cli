@@ -11,8 +11,7 @@ import (
 	"github.com/mitchellh/mapstructure"
 	"gopkg.in/yaml.v3"
 
-	astrocore "github.com/astronomer/astro-cli/astro-client-core"
-	astroplatformcore "github.com/astronomer/astro-cli/astro-client-platform-core"
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	"github.com/astronomer/astro-cli/cloud/deployment"
 	"github.com/astronomer/astro-cli/pkg/ansi"
 )
@@ -120,9 +119,9 @@ const (
 	notApplicable = "N/A"
 )
 
-func Inspect(wsID, deploymentName, deploymentID, outputFormat string, platformCoreClient astroplatformcore.CoreClient, coreClient astrocore.CoreClient, out io.Writer, requestedField string, template, showWorkloadIdentity bool) error {
+func Inspect(wsID, deploymentName, deploymentID, outputFormat string, platformCoreClient, coreClient astrov1.CoreClient, out io.Writer, requestedField string, template, showWorkloadIdentity bool) error {
 	var (
-		requestedDeployment                                                        astroplatformcore.Deployment
+		requestedDeployment                                                        astrov1.Deployment
 		err                                                                        error
 		infoToPrint                                                                []byte
 		deploymentInfoMap, deploymentConfigMap, additionalMap, printableDeployment map[string]interface{}
@@ -148,7 +147,7 @@ func Inspect(wsID, deploymentName, deploymentID, outputFormat string, platformCo
 		return err
 	}
 	// create a map for deployment.alert_emails, deployment.worker_queues and deployment.astronomer_variables
-	nodePools := []astroplatformcore.NodePool{}
+	nodePools := []astrov1.NodePool{}
 	if requestedDeployment.ClusterId != nil {
 		cluster, err := deployment.CoreGetCluster("", *requestedDeployment.ClusterId, platformCoreClient)
 		if err != nil {
@@ -179,7 +178,7 @@ func Inspect(wsID, deploymentName, deploymentID, outputFormat string, platformCo
 	return nil
 }
 
-func getDeploymentInfo(coreDeployment astroplatformcore.Deployment) (map[string]interface{}, error) { //nolint
+func getDeploymentInfo(coreDeployment astrov1.Deployment) (map[string]interface{}, error) { //nolint
 	deploymentURL, err := deployment.GetDeploymentURL(coreDeployment.Id, coreDeployment.WorkspaceId)
 	if err != nil {
 		return nil, err
@@ -220,7 +219,7 @@ func getDeploymentInfo(coreDeployment astroplatformcore.Deployment) (map[string]
 	return metadata, nil
 }
 
-func getDeploymentConfig(coreDeploymentPointer *astroplatformcore.Deployment, platformCoreClient astroplatformcore.CoreClient, showWorkloadIdentity bool) (map[string]interface{}, error) {
+func getDeploymentConfig(coreDeploymentPointer *astrov1.Deployment, platformCoreClient astrov1.CoreClient, showWorkloadIdentity bool) (map[string]interface{}, error) {
 	var clusterName string
 	var defaultWorkerType string
 	var err error
@@ -277,8 +276,8 @@ func getDeploymentConfig(coreDeploymentPointer *astroplatformcore.Deployment, pl
 	if coreDeployment.Region != nil {
 		deploymentMap["region"] = *coreDeployment.Region
 	}
-	if showWorkloadIdentity && coreDeployment.WorkloadIdentity != nil {
-		deploymentMap["workload_identity"] = *coreDeployment.WorkloadIdentity
+	if showWorkloadIdentity && coreDeployment.EffectiveWorkloadIdentity != nil {
+		deploymentMap["workload_identity"] = *coreDeployment.EffectiveWorkloadIdentity
 	}
 	if coreDeployment.RemoteExecution != nil {
 		remoteExecution := coreDeployment.RemoteExecution
@@ -292,13 +291,13 @@ func getDeploymentConfig(coreDeploymentPointer *astroplatformcore.Deployment, pl
 	return deploymentMap, nil
 }
 
-func getAdditionalNullableFields(coreDeployment *astroplatformcore.Deployment, nodePools []astroplatformcore.NodePool) map[string]interface{} {
+func getAdditionalNullableFields(coreDeployment *astrov1.Deployment, nodePools []astrov1.NodePool) map[string]interface{} {
 	qList := getQMap(coreDeployment, nodePools)
-	var envVarList []astroplatformcore.DeploymentEnvironmentVariable
+	var envVarList []astrov1.DeploymentEnvironmentVariable
 	if coreDeployment.EnvironmentVariables != nil {
 		envVarList = *coreDeployment.EnvironmentVariables
 	}
-	var hibernationSchedulesList []astroplatformcore.DeploymentHibernationSchedule
+	var hibernationSchedulesList []astrov1.DeploymentHibernationSchedule
 	if coreDeployment.ScalingSpec != nil && coreDeployment.ScalingSpec.HibernationSpec != nil && coreDeployment.ScalingSpec.HibernationSpec.Schedules != nil {
 		hibernationSchedulesList = *coreDeployment.ScalingSpec.HibernationSpec.Schedules
 	}
@@ -310,7 +309,7 @@ func getAdditionalNullableFields(coreDeployment *astroplatformcore.Deployment, n
 	}
 }
 
-func ReturnSpecifiedValue(depl *astroplatformcore.Deployment, requestedField string, astroPlatformCore astroplatformcore.CoreClient) (value any, err error) {
+func ReturnSpecifiedValue(depl *astrov1.Deployment, requestedField string, astroPlatformCore astrov1.CoreClient) (value any, err error) {
 	showWorkloadIdentity := strings.Contains(requestedField, "workload_identity") // if the caller has requested for workload_identity, we set the flag to true to fetch the deployment workload_identity
 
 	// create a map for deployment.information
@@ -323,7 +322,7 @@ func ReturnSpecifiedValue(depl *astroplatformcore.Deployment, requestedField str
 	if err != nil {
 		return nil, err
 	}
-	nodePools := []astroplatformcore.NodePool{}
+	nodePools := []astrov1.NodePool{}
 	// create a map for deployment.alert_emails, deployment.worker_queues and deployment.environment_variables
 	if depl.ClusterId != nil {
 		cluster, err := deployment.CoreGetCluster("", *depl.ClusterId, astroPlatformCore)
@@ -344,16 +343,16 @@ func ReturnSpecifiedValue(depl *astroplatformcore.Deployment, requestedField str
 	return value, nil
 }
 
-func getQMap(coreDeploymentPointer *astroplatformcore.Deployment, sourceNodePools []astroplatformcore.NodePool) []map[string]interface{} {
+func getQMap(coreDeploymentPointer *astrov1.Deployment, sourceNodePools []astrov1.NodePool) []map[string]interface{} {
 	coreDeployment := *coreDeploymentPointer
-	var sourceDeploymentQs []astroplatformcore.WorkerQueue
+	var sourceDeploymentQs []astrov1.WorkerQueue
 	if coreDeployment.WorkerQueues != nil {
 		sourceDeploymentQs = *coreDeployment.WorkerQueues
 	}
 	var resources map[string]interface{}
 	queueMap := make([]map[string]interface{}, 0, len(sourceDeploymentQs))
 	for _, queue := range sourceDeploymentQs { //nolint
-		if *coreDeployment.Executor == astroplatformcore.DeploymentExecutorCELERY || *coreDeployment.Executor == astroplatformcore.DeploymentExecutorASTRO {
+		if *coreDeployment.Executor == astrov1.DeploymentExecutorCELERY || *coreDeployment.Executor == astrov1.DeploymentExecutorASTRO {
 			resources = map[string]interface{}{
 				"max_worker_count":   queue.MaxWorkerCount,
 				"min_worker_count":   queue.MinWorkerCount,
@@ -386,7 +385,7 @@ func getQMap(coreDeploymentPointer *astroplatformcore.Deployment, sourceNodePool
 	return queueMap
 }
 
-func getVariablesMap(sourceDeploymentVars []astroplatformcore.DeploymentEnvironmentVariable) []map[string]interface{} {
+func getVariablesMap(sourceDeploymentVars []astrov1.DeploymentEnvironmentVariable) []map[string]interface{} {
 	variablesMap := make([]map[string]interface{}, 0, len(sourceDeploymentVars))
 	for _, variable := range sourceDeploymentVars {
 		newVar := map[string]interface{}{
@@ -400,7 +399,7 @@ func getVariablesMap(sourceDeploymentVars []astroplatformcore.DeploymentEnvironm
 	return variablesMap
 }
 
-func getHibernationSchedulesMap(sourceHibernationSchedules []astroplatformcore.DeploymentHibernationSchedule) []map[string]interface{} {
+func getHibernationSchedulesMap(sourceHibernationSchedules []astrov1.DeploymentHibernationSchedule) []map[string]interface{} {
 	hibernationSchedulesMap := make([]map[string]interface{}, 0, len(sourceHibernationSchedules))
 	for _, schedule := range sourceHibernationSchedules {
 		newSchedule := map[string]interface{}{
@@ -485,7 +484,7 @@ func getPrintableDeployment(infoMap, configMap, additionalMap map[string]interfa
 
 // getWorkerTypeFromNodePoolID takes maps the workerType to a node pool id in nodePools.
 // It returns an error if the worker type does not exist in any node pool in nodePools.
-func getWorkerTypeFromNodePoolID(poolID string, nodePools []astroplatformcore.NodePool) string {
+func getWorkerTypeFromNodePoolID(poolID string, nodePools []astrov1.NodePool) string {
 	for i := range nodePools {
 		if nodePools[i].Id == poolID {
 			return nodePools[i].NodeInstanceType
@@ -524,7 +523,7 @@ func getTemplate(formattedDeployment *FormattedDeployment) FormattedDeployment {
 	return template
 }
 
-func GetDefaultWorkerType(taskPodNodePoolID, clusterID string, platformCoreClient astroplatformcore.CoreClient) (string, error) {
+func GetDefaultWorkerType(taskPodNodePoolID, clusterID string, platformCoreClient astrov1.CoreClient) (string, error) {
 	var defaultWorkerType string
 	cluster, err := deployment.CoreGetCluster("", clusterID, platformCoreClient)
 	if err != nil {
