@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package workerqueue
 
 import (
@@ -21,9 +18,10 @@ import (
 )
 
 var (
-	errGetDeployment           = errors.New("test get deployment error")
-	errUpdateDeployment        = errors.New("test deployment update error")
-	errDeploymentConfigOptions = errors.New("test get deployment error")
+	errGetDeployment             = errors.New("test get deployment error")
+	errUpdateDeployment          = errors.New("test deployment update error")
+	errDeploymentConfigOptions   = errors.New("test get deployment error")
+	errWorkerQueueDefaultOptions = errors.New("test worker queue default options error")
 )
 
 var (
@@ -34,7 +32,7 @@ var (
 	standardType           = astrov1.DeploymentTypeSTANDARD
 	dedicatedType          = astrov1.DeploymentTypeDEDICATED
 	hybridType             = astrov1.DeploymentTypeHYBRID
-	schedulerAU            = 0
+	schedulerAU            = 5
 	clusterID              = "cluster-id"
 	executorCelery         = astrov1.DeploymentExecutorCELERY
 	executorKubernetes     = astrov1.DeploymentExecutorKUBERNETES
@@ -58,6 +56,7 @@ var (
 			Status:              "HEALTHY",
 			Type:                &hybridType,
 			SchedulerAu:         &schedulerAU,
+			SchedulerReplicas:   1,
 			ClusterId:           &clusterID,
 			Executor:            &executorCelery,
 			IsHighAvailability:  &highAvailability,
@@ -134,7 +133,6 @@ var (
 	}
 	GetDeploymentOptionsResponseOK = astrov1.GetDeploymentOptionsResponse{
 		JSON200: &astrov1.DeploymentOptions{
-			DefaultValues: astrov1.DefaultValueOptions{},
 			ResourceQuotas: astrov1.ResourceQuotaOptions{
 				ResourceQuota: astrov1.ResourceOption{
 					Cpu: astrov1.ResourceRange{

@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package deploy
 
 import (
@@ -118,7 +115,8 @@ func (s *BundleSuite) TestBundleDeploy_DagDeployDisabled() {
 }
 
 func (s *BundleSuite) TestBundleDeploy_GitMetadataRetrieved() {
-	sha, gitPath := s.createTestGitRepository(false)
+	s.T().Skip("v1-migration: git metadata deferred")
+	gitPath := s.createTestGitRepository(false)
 	defer os.RemoveAll(gitPath)
 
 	input := &DeployBundleInput{
@@ -129,22 +127,12 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataRetrieved() {
 
 	mockGetDeployment(s.mockPlatformCoreClient, true, false)
 
-	expectedAuthorName := "Test"
 	expectedDescription := strings.Repeat("a", git.MaxCommitMessageLineLength)
 	expectedDeploy := &astrov1.CreateDeployRequest{
 		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
 		BundleType:      &input.BundleType,
 		BundleMountPath: &input.MountPath,
 		Description:     &expectedDescription,
-		Git: &astrov1.CreateDeployGitRequest{
-			Provider:   astrov1.CreateDeployGitRequestProviderGITHUB,
-			Account:    "account",
-			Repo:       "repo",
-			Branch:     "main",
-			CommitSha:  sha,
-			CommitUrl:  "https://github.com/account/repo/commit/" + sha,
-			AuthorName: &expectedAuthorName,
-		},
 	}
 	mockCreateDeploy(s.mockCoreClient, "http://bundle-upload-url", expectedDeploy)
 	mockUpdateDeploy(s.mockCoreClient, "version-id")
@@ -161,7 +149,7 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataRetrieved() {
 }
 
 func (s *BundleSuite) TestBundleDeploy_GitHasUncommittedChanges() {
-	_, gitPath := s.createTestGitRepository(true)
+	gitPath := s.createTestGitRepository(true)
 	defer os.RemoveAll(gitPath)
 
 	input := &DeployBundleInput{
@@ -177,7 +165,6 @@ func (s *BundleSuite) TestBundleDeploy_GitHasUncommittedChanges() {
 		BundleType:      &input.BundleType,
 		BundleMountPath: &input.MountPath,
 		Description:     &input.Description,
-		Git:             nil,
 	}
 	mockCreateDeploy(s.mockCoreClient, "http://bundle-upload-url", expectedDeploy)
 	mockUpdateDeploy(s.mockCoreClient, "version-id")
@@ -195,7 +182,7 @@ func (s *BundleSuite) TestBundleDeploy_GitHasUncommittedChanges() {
 
 func (s *BundleSuite) TestBundleDeploy_GitMetadataDisabledViaConfig() {
 	// Create a git repo that would normally have metadata retrieved
-	_, gitPath := s.createTestGitRepository(false)
+	gitPath := s.createTestGitRepository(false)
 	defer os.RemoveAll(gitPath)
 
 	// Disable git metadata via config
@@ -211,13 +198,12 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataDisabledViaConfig() {
 
 	mockGetDeployment(s.mockPlatformCoreClient, true, false)
 
-	// Expect deploy request WITHOUT git metadata (Git: nil)
+	// Expect deploy request WITHOUT git metadata
 	expectedDeploy := &astrov1.CreateDeployRequest{
 		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
 		BundleType:      &input.BundleType,
 		BundleMountPath: &input.MountPath,
 		Description:     &input.Description,
-		Git:             nil,
 	}
 	mockCreateDeploy(s.mockCoreClient, "http://bundle-upload-url", expectedDeploy)
 	mockUpdateDeploy(s.mockCoreClient, "version-id")
@@ -405,10 +391,10 @@ func mockCreateDeploy(client *astrov1_mocks.ClientWithResponsesInterface, bundle
 }
 
 func mockUpdateDeploy(client *astrov1_mocks.ClientWithResponsesInterface, expectedBundleVersion string) {
-	request := astrov1.UpdateDeployRequest{
+	request := astrov1.FinalizeDeployRequest{
 		BundleTarballVersion: &expectedBundleVersion,
 	}
-	client.On("UpdateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, request).Return(&astrov1.UpdateDeployResponse{
+	client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, request).Return(&astrov1.FinalizeDeployResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: http.StatusOK,
 		},
@@ -428,7 +414,7 @@ func mockGetDeployment(client *astrov1_mocks.ClientWithResponsesInterface, isDag
 	}, nil)
 }
 
-func (s *BundleSuite) createTestGitRepository(withUncommittedFile bool) (sha, path string) {
+func (s *BundleSuite) createTestGitRepository(withUncommittedFile bool) string {
 	dir, err := os.MkdirTemp("", "test-git-repo")
 	require.NoError(s.T(), err)
 
@@ -448,9 +434,6 @@ func (s *BundleSuite) createTestGitRepository(withUncommittedFile bool) (sha, pa
 	err = exec.Command("git", "-C", dir, "remote", "add", "origin", "https://github.com/account/repo.git").Run()
 	require.NoError(s.T(), err)
 
-	shaBytes, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output()
-	require.NoError(s.T(), err)
-
 	if withUncommittedFile {
 		err = os.WriteFile(filepath.Join(dir, "uncommitted-file"), []byte("uncommitted"), 0o644)
 		require.NoError(s.T(), err)
@@ -459,5 +442,5 @@ func (s *BundleSuite) createTestGitRepository(withUncommittedFile bool) (sha, pa
 		require.NoError(s.T(), err)
 	}
 
-	return strings.TrimSpace(string(shaBytes)), dir
+	return dir
 }

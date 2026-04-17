@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package auth
 
 import (
@@ -33,7 +30,7 @@ var (
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.Self{
+		JSON200: &astrov1.SelfUser{
 			OrganizationId: &mockOrganizationID,
 			Username:       "test@astronomer.io",
 			FullName:       "jane",
@@ -44,7 +41,7 @@ var (
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.Self{
+		JSON200: &astrov1.SelfUser{
 			Username: "test@astronomer.io",
 			FullName: "jane",
 			Id:       "user-id",
@@ -82,10 +79,9 @@ var (
 	errNetwork  = errors.New("network error")
 	description = "test workspace"
 	workspace1  = astrov1.Workspace{
-		Name:                         "test-workspace",
-		Description:                  &description,
-		ApiKeyOnlyDeploymentsDefault: false,
-		Id:                           "workspace-id",
+		Name:        "test-workspace",
+		Description: &description,
+		Id:          "workspace-id",
 	}
 
 	workspaces = []astrov1.Workspace{
@@ -581,10 +577,9 @@ func TestCheckUserSession(t *testing.T) {
 		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		workspace2 := astrov1.Workspace{
-			Name:                         "test-workspace-2",
-			Description:                  &description,
-			ApiKeyOnlyDeploymentsDefault: false,
-			Id:                           "workspace-id-2",
+			Name:        "test-workspace-2",
+			Description: &description,
+			Id:          "workspace-id-2",
 		}
 
 		workspaces = []astrov1.Workspace{

@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package organization
 
 import (
@@ -32,17 +29,7 @@ func TestOrganization(t *testing.T) {
 
 var (
 	mockOrganizationProduct = astrov1.OrganizationProductHYBRID
-	mockGetSelfResponse     = astrov1.GetSelfUserResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-		JSON200: &astrov1.Self{
-			Username: "test@astronomer.io",
-			FullName: "jane",
-			Id:       "user-id",
-		},
-	}
-	mockOKResponse = astrov1.ListOrganizationsResponse{
+	mockOKResponse          = astrov1.ListOrganizationsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -56,14 +43,12 @@ var (
 			Offset:     0,
 		},
 	}
-	auditLogsResp          = []int{}
 	auditLogsBody          = []byte{}
 	mockOKAuditLogResponse = astrov1.GetOrganizationAuditLogsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &auditLogsResp,
-		Body:    auditLogsBody,
+		Body: auditLogsBody,
 	}
 	errorAuditLogsBody, _ = json.Marshal(astrov1.Error{
 		Message: "failed to fetch organizations audit logs",
@@ -72,8 +57,7 @@ var (
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
-		JSON200: nil,
-		Body:    errorAuditLogsBody,
+		Body: errorAuditLogsBody,
 	}
 	errorBody, _ = json.Marshal(astrov1.Error{
 		Message: "failed to fetch organizations",

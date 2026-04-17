@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package user
 
 import (
@@ -15,29 +12,29 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
-	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1 "github.com/astronomer/astro-cli/astro-client-v1"
 	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
 )
 
 // org user variables
 var (
-	errorNetwork = errors.New("network error")
-	errorInvite  = errors.New("test-inv-error")
-	orgRole      = "ORGANIZATION_MEMBER"
-	isIdpManaged = true
-	user1        = astrov1.User{
-		CreatedAt:                   time.Now(),
-		FullName:                    "user 1",
-		Id:                          "user1-id",
-		OrgRole:                     &orgRole,
-		OrgUserRelationIsIdpManaged: &isIdpManaged,
-		Username:                    "user@1.com",
+	errorNetwork        = errors.New("network error")
+	errorInvite         = errors.New("test-inv-error")
+	orgRole             = astrov1.UserOrganizationRole("ORGANIZATION_MEMBER")
+	workspaceRoleRole   = astrov1.WorkspaceRoleRole("WORKSPACE_MEMBER")
+	workspaceIDForUsers = "test-workspace-id"
+	user1               = astrov1.User{
+		CreatedAt:        time.Now(),
+		FullName:         "user 1",
+		Id:               "user1-id",
+		OrganizationRole: &orgRole,
+		Username:         "user@1.com",
 	}
 	users = []astrov1.User{
 		user1,
 	}
-	ListOrgUsersResponseOK = astrov1.ListOrgUsersResponse{
+	ListOrgUsersResponseOK = astrov1.ListUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -51,25 +48,23 @@ var (
 	errorBodyList, _ = json.Marshal(astrov1.Error{
 		Message: "failed to list users",
 	})
-	ListOrgUsersResponseError = astrov1.ListOrgUsersResponse{
+	ListOrgUsersResponseError = astrov1.ListUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyList,
 		JSON200: nil,
 	}
-	MutateOrgUserRoleResponseOK = astrov1.MutateOrgUserRoleResponse{
+	UpdateUserRolesResponseOK = astrov1.UpdateUserRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.UserRole{
-			Role: "ORGANIZATION_MEMBER",
-		},
+		JSON200: &astrov1.SubjectRoles{},
 	}
 	errorBodyUpdate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to update user",
 	})
-	MutateOrgUserRoleResponseError = astrov1.MutateOrgUserRoleResponse{
+	UpdateUserRolesResponseError = astrov1.UpdateUserRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
@@ -96,19 +91,20 @@ var (
 
 // workspace users variables
 var (
-	workspaceRole  = "WORKSPACE_MEMBER"
 	workspaceUser1 = astrov1.User{
-		CreatedAt:                   time.Now(),
-		FullName:                    "user 1",
-		Id:                          "user1-id",
-		WorkspaceRole:               &workspaceRole,
-		OrgUserRelationIsIdpManaged: &isIdpManaged,
-		Username:                    "user@1.com",
+		CreatedAt:        time.Now(),
+		FullName:         "user 1",
+		Id:               "user1-id",
+		OrganizationRole: &orgRole,
+		WorkspaceRoles: &[]astrov1.WorkspaceRole{
+			{WorkspaceId: workspaceIDForUsers, Role: workspaceRoleRole},
+		},
+		Username: "user@1.com",
 	}
 	workspaceUsers = []astrov1.User{
 		workspaceUser1,
 	}
-	ListWorkspaceUsersResponseOK = astrov1.ListWorkspaceUsersResponse{
+	ListWorkspaceUsersResponseOK = astrov1.ListUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -119,38 +115,18 @@ var (
 			Users:      workspaceUsers,
 		},
 	}
-	ListWorkspaceUsersResponseError = astrov1.ListWorkspaceUsersResponse{
+	ListWorkspaceUsersResponseError = astrov1.ListUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyList,
 		JSON200: nil,
 	}
-	MutateWorkspaceUserRoleResponseOK = astrov1.MutateWorkspaceUserRoleResponse{
+	GetWorkspaceUserResponseOK = astrov1.GetUserResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.UserRole{
-			Role: "WORKSPACE_MEMBER",
-		},
-	}
-	MutateWorkspaceUserRoleResponseError = astrov1.MutateWorkspaceUserRoleResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body:    errorBodyUpdate,
-		JSON200: nil,
-	}
-	DeleteWorkspaceUserResponseOK = astrov1.DeleteWorkspaceUserResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-	}
-	DeleteWorkspaceUserResponseError = astrov1.DeleteWorkspaceUserResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body: errorBodyUpdate,
+		JSON200: &workspaceUser1,
 	}
 )
 
@@ -159,17 +135,19 @@ var (
 	deploymentID    = "ck05r3bor07h40d02y2hw4n4d"
 	deploymentRole  = "DEPLOYMENT_ADMIN"
 	deploymentUser1 = astrov1.User{
-		CreatedAt:                   time.Now(),
-		FullName:                    "user 1",
-		Id:                          "user1-id",
-		DeploymentRole:              &deploymentRole,
-		OrgUserRelationIsIdpManaged: &isIdpManaged,
-		Username:                    "user@1.com",
+		CreatedAt:        time.Now(),
+		FullName:         "user 1",
+		Id:               "user1-id",
+		OrganizationRole: &orgRole,
+		DeploymentRoles: &[]astrov1.DeploymentRole{
+			{DeploymentId: deploymentID, Role: deploymentRole},
+		},
+		Username: "user@1.com",
 	}
 	deploymentUsers = []astrov1.User{
 		deploymentUser1,
 	}
-	ListDeploymentUsersResponseOK = astrov1.ListDeploymentUsersResponse{
+	ListDeploymentUsersResponseOK = astrov1.ListUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -180,40 +158,27 @@ var (
 			Users:      deploymentUsers,
 		},
 	}
-	ListDeploymentUsersResponseError = astrov1.ListDeploymentUsersResponse{
+	ListDeploymentUsersResponseError = astrov1.ListUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyList,
 		JSON200: nil,
 	}
-	MutateDeploymentUserRoleResponseOK = astrov1.MutateDeploymentUserRoleResponse{
+	GetDeploymentUserResponseOK = astrov1.GetUserResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.UserRole{
-			Role: "DEPLOYMENT_ADMIN",
-		},
-	}
-	MutateDeploymentUserRoleResponseError = astrov1.MutateDeploymentUserRoleResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body:    errorBodyUpdate,
-		JSON200: nil,
-	}
-	DeleteDeploymentUserResponseOK = astrov1.DeleteDeploymentUserResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-	}
-	DeleteDeploymentUserResponseError = astrov1.DeleteDeploymentUserResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body: errorBodyUpdate,
+		JSON200: &deploymentUser1,
 	}
 )
+
+// listUsersUnscoped matches a ListUsersParams with no workspace or deployment scope filter.
+func listUsersUnscoped() interface{} {
+	return mock.MatchedBy(func(p *astrov1.ListUsersParams) bool {
+		return p != nil && p.WorkspaceId == nil && p.DeploymentId == nil
+	})
+}
 
 type testWriter struct {
 	Error error
@@ -343,30 +308,33 @@ func TestIsRoleValid(t *testing.T) {
 
 func TestUpdateUserRole(t *testing.T) {
 	t.Run("happy path UpdateUserRole", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		expectedOutMessage := "The user user@1.com role was successfully updated to ORGANIZATION_MEMBER\n"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateOrgUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateOrgUserRoleResponseOK, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 		err := UpdateUserRole("user@1.com", "ORGANIZATION_MEMBER", out, mockClient)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedOutMessage, out.String())
 	})
 
-	t.Run("error path when MutateOrgUserRoleWithResponse return network error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse return network error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateOrgUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := UpdateUserRole("user@1.com", "ORGANIZATION_MEMBER", out, mockClient)
 		assert.EqualError(t, err, "network error")
 	})
 
-	t.Run("error path when MutateOrgUserRoleWithResponse returns an error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse returns an error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateOrgUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateOrgUserRoleResponseError, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseError, nil).Once()
 		err := UpdateUserRole("user@1.com", "ORGANIZATION_MEMBER", out, mockClient)
 		assert.EqualError(t, err, "failed to update user")
 	})
@@ -394,7 +362,7 @@ func TestUpdateUserRole(t *testing.T) {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -408,7 +376,7 @@ func TestUpdateUserRole(t *testing.T) {
 		os.Stdin = r
 
 		expectedOut := "The user user@1.com role was successfully updated to ORGANIZATION_MEMBER\n"
-		mockClient.On("MutateOrgUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateOrgUserRoleResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 
 		err = UpdateUserRole("", "ORGANIZATION_MEMBER", out, mockClient)
 		assert.NoError(t, err)
@@ -421,7 +389,7 @@ func TestListOrgUsersData(t *testing.T) {
 
 	t.Run("returns structured user data", func(t *testing.T) {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
 
 		data, err := ListOrgUsersData(mockClient)
 		assert.NoError(t, err)
@@ -433,7 +401,7 @@ func TestListOrgUsersData(t *testing.T) {
 
 	t.Run("returns error on failure", func(t *testing.T) {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(nil, errorNetwork).Once()
 
 		_, err := ListOrgUsersData(mockClient)
 		assert.Error(t, err)
@@ -445,7 +413,7 @@ func TestListOrgUsersWithFormat(t *testing.T) {
 
 	t.Run("json output", func(t *testing.T) {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
 
 		buf := new(bytes.Buffer)
 		err := ListOrgUsersWithFormat(mockClient, "json", "", buf)
@@ -481,30 +449,36 @@ func TestIsWorkspaceRoleValid(t *testing.T) {
 func TestUpdateWorkspaceUserRole(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path UpdateWorkspaceUserRole", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		expectedOutMessage := "The workspace user user@1.com role was successfully updated to WORKSPACE_MEMBER\n"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceUsersResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceUserRoleResponseOK, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.WorkspaceId != nil })).Return(&ListWorkspaceUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 		err := UpdateWorkspaceUserRole("user@1.com", "WORKSPACE_MEMBER", "", out, mockClient)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedOutMessage, out.String())
 	})
 
-	t.Run("error path when MutateWorkspaceUserRoleWithResponse return network error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse return network error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceUsersResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.WorkspaceId != nil })).Return(&ListWorkspaceUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := UpdateWorkspaceUserRole("user@1.com", "WORKSPACE_MEMBER", "", out, mockClient)
 		assert.EqualError(t, err, "network error")
 	})
 
-	t.Run("error path when MutateWorkspaceUserRoleWithResponse returns an error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse returns an error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceUsersResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceUserRoleResponseError, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.WorkspaceId != nil })).Return(&ListWorkspaceUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseError, nil).Once()
 		err := UpdateWorkspaceUserRole("user@1.com", "WORKSPACE_MEMBER", "", out, mockClient)
 		assert.EqualError(t, err, "failed to update user")
 	})
@@ -532,7 +506,7 @@ func TestUpdateWorkspaceUserRole(t *testing.T) {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.WorkspaceId != nil })).Return(&ListWorkspaceUsersResponseOK, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -546,7 +520,8 @@ func TestUpdateWorkspaceUserRole(t *testing.T) {
 		os.Stdin = r
 
 		expectedOut := "The workspace user user@1.com role was successfully updated to WORKSPACE_MEMBER\n"
-		mockClient.On("MutateWorkspaceUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceUserRoleResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 
 		err = UpdateWorkspaceUserRole("", "WORKSPACE_MEMBER", "", out, mockClient)
 		assert.NoError(t, err)
@@ -557,30 +532,36 @@ func TestUpdateWorkspaceUserRole(t *testing.T) {
 func TestAddWorkspaceUser(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path AddWorkspaceUser", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		expectedOutMessage := "The user user@1.com was successfully added to the workspace with the role WORKSPACE_MEMBER\n"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceUserRoleResponseOK, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 		err := AddWorkspaceUser("user@1.com", "WORKSPACE_MEMBER", "", out, mockClient)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedOutMessage, out.String())
 	})
 
-	t.Run("error path when MutateWorkspaceUserRoleWithResponse return network error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse return network error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := AddWorkspaceUser("user@1.com", "WORKSPACE_MEMBER", "", out, mockClient)
 		assert.EqualError(t, err, "network error")
 	})
 
-	t.Run("error path when MutateWorkspaceUserRoleWithResponse returns an error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse returns an error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceUserRoleResponseError, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseError, nil).Once()
 		err := AddWorkspaceUser("user@1.com", "WORKSPACE_MEMBER", "", out, mockClient)
 		assert.EqualError(t, err, "failed to update user")
 	})
@@ -608,7 +589,7 @@ func TestAddWorkspaceUser(t *testing.T) {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -622,7 +603,8 @@ func TestAddWorkspaceUser(t *testing.T) {
 		os.Stdin = r
 
 		expectedOut := "The user user@1.com was successfully added to the workspace with the role WORKSPACE_MEMBER\n"
-		mockClient.On("MutateWorkspaceUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceUserRoleResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 
 		err = AddWorkspaceUser("", "WORKSPACE_MEMBER", "", out, mockClient)
 		assert.NoError(t, err)
@@ -633,30 +615,36 @@ func TestAddWorkspaceUser(t *testing.T) {
 func TestDeleteWorkspaceUser(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path DeleteWorkspaceUser", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		expectedOutMessage := "The user user@1.com was successfully removed from the workspace\n"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceUsersResponseOK, nil).Twice()
-		mockClient.On("DeleteWorkspaceUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.WorkspaceId != nil })).Return(&ListWorkspaceUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 		err := RemoveWorkspaceUser("user@1.com", "", out, mockClient)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedOutMessage, out.String())
 	})
 
-	t.Run("error path when DeleteWorkspaceUserWithResponse return network error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse return network error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceUsersResponseOK, nil).Twice()
-		mockClient.On("DeleteWorkspaceUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.WorkspaceId != nil })).Return(&ListWorkspaceUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := RemoveWorkspaceUser("user@1.com", "", out, mockClient)
 		assert.EqualError(t, err, "network error")
 	})
 
-	t.Run("error path when DeleteWorkspaceUserWithResponse returns an error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse returns an error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceUsersResponseOK, nil).Twice()
-		mockClient.On("DeleteWorkspaceUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceUserResponseError, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.WorkspaceId != nil })).Return(&ListWorkspaceUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseError, nil).Once()
 		err := RemoveWorkspaceUser("user@1.com", "", out, mockClient)
 		assert.EqualError(t, err, "failed to update user")
 	})
@@ -676,7 +664,7 @@ func TestDeleteWorkspaceUser(t *testing.T) {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.WorkspaceId != nil })).Return(&ListWorkspaceUsersResponseOK, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -690,7 +678,8 @@ func TestDeleteWorkspaceUser(t *testing.T) {
 		os.Stdin = r
 
 		expectedOut := "The user user@1.com was successfully removed from the workspace\n"
-		mockClient.On("DeleteWorkspaceUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetWorkspaceUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 
 		err = RemoveWorkspaceUser("", "", out, mockClient)
 		assert.NoError(t, err)
@@ -702,7 +691,7 @@ func TestGetUser(t *testing.T) {
 	t.Run("happy path GetUser", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Twice()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
 		_, err := GetUser(mockClient, user1.Id)
 		assert.NoError(t, err)
 	})
@@ -710,7 +699,7 @@ func TestGetUser(t *testing.T) {
 	t.Run("error path when GetUserWithResponse returns an error", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseError, nil).Twice()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseError, nil).Once()
 
 		_, err := GetUser(mockClient, user1.Id)
 		assert.EqualError(t, err, "failed to get user")
@@ -719,7 +708,7 @@ func TestGetUser(t *testing.T) {
 	t.Run("error path when GetUserWithResponse returns a network error", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Twice()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 
 		_, err := GetUser(mockClient, user1.Id)
 		assert.EqualError(t, err, "network error")
@@ -752,30 +741,36 @@ func TestIsOrganizationRoleValid(t *testing.T) {
 func TestUpdateDeploymentUserRole(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path UpdateDeploymentUserRole", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		expectedOutMessage := "The deployment user user@1.com role was successfully updated to DEPLOYMENT_ADMIN\n"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 		err := UpdateDeploymentUserRole("user@1.com", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedOutMessage, out.String())
 	})
 
-	t.Run("error path when MutateDeploymentUserRoleWithResponse return network error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse return network error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := UpdateDeploymentUserRole("user@1.com", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.EqualError(t, err, "network error")
 	})
 
-	t.Run("error path when MutateDeploymentUserRoleWithResponse returns an error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse returns an error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseError, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseError, nil).Once()
 		err := UpdateDeploymentUserRole("user@1.com", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.EqualError(t, err, "failed to update user")
 	})
@@ -795,7 +790,7 @@ func TestUpdateDeploymentUserRole(t *testing.T) {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -809,7 +804,8 @@ func TestUpdateDeploymentUserRole(t *testing.T) {
 		os.Stdin = r
 
 		expectedOut := "The deployment user user@1.com role was successfully updated to DEPLOYMENT_ADMIN\n"
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 
 		err = UpdateDeploymentUserRole("", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.NoError(t, err)
@@ -817,10 +813,10 @@ func TestUpdateDeploymentUserRole(t *testing.T) {
 	})
 
 	t.Run("error path UpdateDeploymentUserRole user not found", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
 		err := UpdateDeploymentUserRole("notfound@1.com", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.EqualError(t, err, "no user was found for the email you provided")
 	})
@@ -829,30 +825,36 @@ func TestUpdateDeploymentUserRole(t *testing.T) {
 func TestAddDeploymentUser(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path AddDeploymentUser", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		expectedOutMessage := "The user user@1.com was successfully added to the deployment with the role DEPLOYMENT_ADMIN\n"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 		err := AddDeploymentUser("user@1.com", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedOutMessage, out.String())
 	})
 
-	t.Run("error path when MutateDeploymentUserRoleWithResponse return network error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse return network error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := AddDeploymentUser("user@1.com", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.EqualError(t, err, "network error")
 	})
 
-	t.Run("error path when MutateDeploymentUserRoleWithResponse returns an error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse returns an error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseError, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseError, nil).Once()
 		err := AddDeploymentUser("user@1.com", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.EqualError(t, err, "failed to update user")
 	})
@@ -872,7 +874,7 @@ func TestAddDeploymentUser(t *testing.T) {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, listUsersUnscoped()).Return(&ListOrgUsersResponseOK, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -886,7 +888,8 @@ func TestAddDeploymentUser(t *testing.T) {
 		os.Stdin = r
 
 		expectedOut := "The user user@1.com was successfully added to the deployment with the role DEPLOYMENT_ADMIN\n"
-		mockClient.On("MutateDeploymentUserRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentUserRoleResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 
 		err = AddDeploymentUser("", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		assert.NoError(t, err)
@@ -897,30 +900,36 @@ func TestAddDeploymentUser(t *testing.T) {
 func TestDeleteDeploymentUser(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("happy path DeleteDeploymentUser", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		expectedOutMessage := "The user user@1.com was successfully removed from the deployment\n"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
-		mockClient.On("DeleteDeploymentUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentUserResponseOK, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 		err := RemoveDeploymentUser("user@1.com", deploymentID, out, mockClient)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedOutMessage, out.String())
 	})
 
-	t.Run("error path when DeleteDeploymentUserWithResponse return network error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse return network error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
-		mockClient.On("DeleteDeploymentUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := RemoveDeploymentUser("user@1.com", deploymentID, out, mockClient)
 		assert.EqualError(t, err, "network error")
 	})
 
-	t.Run("error path when DeleteDeploymentUserWithResponse returns an error", func(t *testing.T) {
+	t.Run("error path when UpdateUserRolesWithResponse returns an error", func(t *testing.T) {
+		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
-		mockClient.On("DeleteDeploymentUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentUserResponseError, nil).Once()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseError, nil).Once()
 		err := RemoveDeploymentUser("user@1.com", deploymentID, out, mockClient)
 		assert.EqualError(t, err, "failed to update user")
 	})
@@ -940,7 +949,7 @@ func TestDeleteDeploymentUser(t *testing.T) {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentUsersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.MatchedBy(func(p *astrov1.ListUsersParams) bool { return p != nil && p.DeploymentId != nil })).Return(&ListDeploymentUsersResponseOK, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -954,10 +963,16 @@ func TestDeleteDeploymentUser(t *testing.T) {
 		os.Stdin = r
 
 		expectedOut := "The user user@1.com was successfully removed from the deployment\n"
-		mockClient.On("DeleteDeploymentUserWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentUserResponseOK, nil).Once()
+		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetDeploymentUserResponseOK, nil).Once()
+		mockClient.On("UpdateUserRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateUserRolesResponseOK, nil).Once()
 
 		err = RemoveDeploymentUser("", deploymentID, out, mockClient)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedOut, out.String())
 	})
+
+	// ListWorkspaceUsersResponseError and ListDeploymentUsersResponseError are declared for
+	// parity with prior tests even though individual error paths are not exercised here.
+	_ = ListWorkspaceUsersResponseError
+	_ = ListDeploymentUsersResponseError
 }

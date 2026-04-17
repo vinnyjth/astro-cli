@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package workspace
 
 import (
@@ -24,10 +21,9 @@ var (
 	errMock     = errors.New("mock error")
 	description = "test workspace"
 	workspace1  = astrov1.Workspace{
-		Name:                         "test-workspace",
-		Description:                  &description,
-		ApiKeyOnlyDeploymentsDefault: false,
-		Id:                           "workspace-id",
+		Name:        "test-workspace",
+		Description: &description,
+		Id:          "workspace-id",
 	}
 
 	workspaces = []astrov1.Workspace{
@@ -203,10 +199,9 @@ func (s *Suite) TestSwitch() {
 	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	workspace2 := astrov1.Workspace{
-		Name:                         "test-workspace-2",
-		Description:                  &description,
-		ApiKeyOnlyDeploymentsDefault: false,
-		Id:                           "workspace-id-2",
+		Name:        "test-workspace-2",
+		Description: &description,
+		Id:          "workspace-id-2",
 	}
 
 	workspaces = []astrov1.Workspace{
@@ -554,10 +549,9 @@ func (s *Suite) TestUpdate() {
 
 	s.Run("ask to select the workspace if more than 1 exists", func() {
 		workspace2 := astrov1.Workspace{
-			Name:                         "test-workspace-2",
-			Description:                  &description,
-			ApiKeyOnlyDeploymentsDefault: false,
-			Id:                           "workspace-id-2",
+			Name:        "test-workspace-2",
+			Description: &description,
+			Id:          "workspace-id-2",
 		}
 
 		workspaces = []astrov1.Workspace{

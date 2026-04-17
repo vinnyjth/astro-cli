@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package deployment
 
 import (
@@ -26,14 +23,15 @@ var (
 	fullName2    = "User 2"
 	token        = "token"
 
-	iamAPIOrgnaizationToken                 = astrov1.ApiToken{Id: "token1", Name: "Token 1", Token: &token, Description: description1, Type: "ORGANIZATION", Roles: &[]astrov1.ApiTokenRole{{EntityType: "ORGANIZATION", EntityId: "test-org-id", Role: "ORGANIZATION_MEMBER"}, {EntityType: "WORKSPACE", EntityId: workspaceID, Role: "WORKSPACE_AUTHOR"}, {EntityType: "WORKSPACE", EntityId: "WORKSPACE", Role: "WORKSPACE_AUTHOR"}, {EntityType: "DEPLOYMENT", EntityId: "DEPLOYMENT", Role: "DEPLOYMENT_ADMIN"}, {EntityType: "DEPLOYMENT", EntityId: deploymentID, Role: "DEPLOYMENT_ADMIN"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
+	iamAPIOrgnaizationToken = astrov1.ApiToken{Id: "token1", Name: "Token 1", Token: &token, Description: description1, Scope: astrov1.ApiTokenScopeORGANIZATION, Roles: &[]astrov1.ApiTokenRole{{EntityType: "ORGANIZATION", EntityId: "test-org-id", Role: "ORGANIZATION_MEMBER"}, {EntityType: "WORKSPACE", EntityId: workspaceID, Role: "WORKSPACE_AUTHOR"}, {EntityType: "WORKSPACE", EntityId: "WORKSPACE", Role: "WORKSPACE_AUTHOR"}, {EntityType: "DEPLOYMENT", EntityId: "DEPLOYMENT", Role: "DEPLOYMENT_ADMIN"}, {EntityType: "DEPLOYMENT", EntityId: deploymentID, Role: "DEPLOYMENT_ADMIN"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
+
 	GetAPITokensResponseOKOrganizationToken = astrov1.GetApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &iamAPIOrgnaizationToken,
 	}
-	iamAPIWorkspaceToken = astrov1.ApiToken{Id: "token1", Name: "Token 1", Token: &token, Description: description1, Type: "WORKSPACE", Roles: &[]astrov1.ApiTokenRole{{EntityType: "WORKSPACE", EntityId: workspaceID, Role: "WORKSPACE_AUTHOR"}, {EntityType: "DEPLOYMENT", EntityId: "DEPLOYMENT", Role: "DEPLOYMENT_ADMIN"}, {EntityType: "DEPLOYMENT", EntityId: deploymentID, Role: "DEPLOYMENT_ADMIN"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
+	iamAPIWorkspaceToken = astrov1.ApiToken{Id: "token1", Name: "Token 1", Token: &token, Description: description1, Scope: astrov1.ApiTokenScopeWORKSPACE, Roles: &[]astrov1.ApiTokenRole{{EntityType: "WORKSPACE", EntityId: workspaceID, Role: "WORKSPACE_AUTHOR"}, {EntityType: "DEPLOYMENT", EntityId: "DEPLOYMENT", Role: "DEPLOYMENT_ADMIN"}, {EntityType: "DEPLOYMENT", EntityId: deploymentID, Role: "DEPLOYMENT_ADMIN"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
 
 	GetAPITokensResponseOKWorkspaceToken = astrov1.GetApiTokenResponse{
 		HTTPResponse: &http.Response{
@@ -42,7 +40,7 @@ var (
 		JSON200: &iamAPIWorkspaceToken,
 	}
 
-	iamAPIDeploymentToken = astrov1.ApiToken{Id: "token1", Name: "Token 1", Token: &token, Description: description1, Type: "DEPLOYMENT", Roles: &[]astrov1.ApiTokenRole{{EntityType: "DEPLOYMENT", EntityId: "DEPLOYMENT", Role: "DEPLOYMENT_ADMIN"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
+	iamAPIDeploymentToken = astrov1.ApiToken{Id: "token1", Name: "Token 1", Token: &token, Description: description1, Scope: astrov1.ApiTokenScopeDEPLOYMENT, Roles: &[]astrov1.ApiTokenRole{{EntityType: "DEPLOYMENT", EntityId: "DEPLOYMENT", Role: "DEPLOYMENT_ADMIN"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
 
 	GetAPITokensResponseOKDeploymentToken = astrov1.GetApiTokenResponse{
 		HTTPResponse: &http.Response{
@@ -62,46 +60,57 @@ var (
 		JSON200: nil,
 	}
 
-	apiToken1 = astrov1.ApiToken{Id: "token1", Name: "Token 1", Token: &token, Description: description1, Type: "DEPLOYMENT", Roles: []astrov1.ApiTokenRole{{EntityId: deploymentID, EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
-	apiTokens = []astrov1.ApiToken{
+	apiToken1               = astrov1.ApiToken{Id: "token1", Name: "Token 1", Token: &token, Description: description1, Scope: astrov1.ApiTokenScopeDEPLOYMENT, Roles: &[]astrov1.ApiTokenRole{{EntityId: deploymentID, EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName1}}
+	apiTokenDeploymentOther = astrov1.ApiToken{Id: "token2", Name: "Token 2", Description: description2, Scope: astrov1.ApiTokenScopeDEPLOYMENT, Roles: &[]astrov1.ApiTokenRole{{EntityId: deploymentID, EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{ApiTokenName: &fullName2}}
+	apiTokenOrg             = astrov1.ApiToken{Id: "token-org-1", Name: "Org Token 1", Description: description2, Scope: astrov1.ApiTokenScopeORGANIZATION, Roles: &[]astrov1.ApiTokenRole{{EntityId: "otherDeployment", EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}, {EntityType: "WORKSPACE", EntityId: "WORKSPACE", Role: "WORKSPACE_MEMBER"}, {EntityType: "ORGANIZATION", EntityId: "ORGANIZATION", Role: "ORGANIZATION_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{ApiTokenName: &fullName2}}
+	apiTokenOrg2            = astrov1.ApiToken{Id: "token-org-2", Name: "Org Token 2", Description: description2, Scope: astrov1.ApiTokenScopeORGANIZATION, Roles: &[]astrov1.ApiTokenRole{{EntityId: deploymentID, EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}, {EntityType: "ORGANIZATION", EntityId: "ORGANIZATION", Role: "ORGANIZATION_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{ApiTokenName: &fullName2}}
+	apiTokenWorkspace       = astrov1.ApiToken{Id: "token-ws-1", Name: "WS Token 1", Description: description2, Scope: astrov1.ApiTokenScopeWORKSPACE, Roles: &[]astrov1.ApiTokenRole{{EntityType: "WORKSPACE", EntityId: "WORKSPACE", Role: "WORKSPACE_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{ApiTokenName: &fullName2}}
+	apiTokenWorkspace2      = astrov1.ApiToken{Id: "token-ws-2", Name: "WS Token 2", Description: description2, Scope: astrov1.ApiTokenScopeWORKSPACE, Roles: &[]astrov1.ApiTokenRole{{EntityId: deploymentID, EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}, {EntityType: "WORKSPACE", EntityId: "WORKSPACE", Role: "WORKSPACE_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{ApiTokenName: &fullName2}}
+	apiTokens               = []astrov1.ApiToken{
 		apiToken1,
-		{Id: "token2", Name: "Token 2", Description: description2, Type: "ORGANIZATION", Roles: []astrov1.ApiTokenRole{{EntityId: "otherDeployment", EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}, {EntityType: "WORKSPACE", EntityId: "WORKSPACE", Role: "WORKSPACE_MEMBER"}, {EntityType: "ORGANIZATION", EntityId: "ORGANIZATION", Role: "ORGANIZATION_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{ApiTokenName: &fullName2}},
+		apiTokenDeploymentOther,
+		apiTokenOrg,
+		apiTokenOrg2,
+		apiTokenWorkspace,
+		apiTokenWorkspace2,
 	}
 	apiTokens2 = []astrov1.ApiToken{
 		apiToken1,
-		{Id: "token2", Name: "Token 2", Description: description2, Type: "DEPLOYMENT", Roles: []astrov1.ApiTokenRole{{EntityId: deploymentID, EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName2}},
+		{Id: "token2", Name: "Token 2", Description: description2, Scope: astrov1.ApiTokenScopeDEPLOYMENT, Roles: &[]astrov1.ApiTokenRole{{EntityId: deploymentID, EntityType: "DEPLOYMENT", Role: "DEPLOYMENT_MEMBER"}}, CreatedAt: time.Now(), CreatedBy: &astrov1.BasicSubjectProfile{FullName: &fullName2}},
 	}
-	ListDeploymentAPITokensResponseOK = astrov1.ListDeploymentApiTokensResponse{
+	ListDeploymentAPITokensResponseOK = astrov1.ListApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.ListApiTokensPaginated{
-			ApiTokens: apiTokens,
-			Limit:     1,
-			Offset:    0,
+		JSON200: &astrov1.ApiTokensPaginated{
+			Tokens:     apiTokens,
+			Limit:      1,
+			Offset:     0,
+			TotalCount: len(apiTokens),
 		},
 	}
-	ListDeploymentAPITokensResponse2O0 = astrov1.ListDeploymentApiTokensResponse{
+	ListDeploymentAPITokensResponse2O0 = astrov1.ListApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.ListApiTokensPaginated{
-			ApiTokens: apiTokens2,
-			Limit:     1,
-			Offset:    0,
+		JSON200: &astrov1.ApiTokensPaginated{
+			Tokens:     apiTokens2,
+			Limit:      1,
+			Offset:     0,
+			TotalCount: len(apiTokens2),
 		},
 	}
 	errorBodyList, _ = json.Marshal(astrov1.Error{
 		Message: "failed to list tokens",
 	})
-	ListDeploymentAPITokensResponseError = astrov1.ListDeploymentApiTokensResponse{
+	ListDeploymentAPITokensResponseError = astrov1.ListApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyList,
 		JSON200: nil,
 	}
-	CreateDeploymentAPITokenResponseOK = astrov1.CreateDeploymentApiTokenResponse{
+	CreateDeploymentAPITokenResponseOK = astrov1.CreateApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -110,14 +119,14 @@ var (
 	errorBodyCreate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to create token",
 	})
-	CreateDeploymentAPITokenResponseError = astrov1.CreateDeploymentApiTokenResponse{
+	_ = astrov1.CreateApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyCreate,
 		JSON200: nil,
 	}
-	UpdateDeploymentAPITokenResponseOK = astrov1.UpdateDeploymentApiTokenResponse{
+	UpdateDeploymentAPITokenResponseOK = astrov1.UpdateApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -127,45 +136,45 @@ var (
 	errorBodyUpdate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to update token",
 	})
-	UpdateDeploymentAPITokenResponseError = astrov1.UpdateDeploymentApiTokenResponse{
+	UpdateDeploymentAPITokenResponseError = astrov1.UpdateApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyUpdate,
 		JSON200: nil,
 	}
-	RotateDeploymentAPITokenResponseOK = astrov1.RotateDeploymentApiTokenResponse{
+	RotateDeploymentAPITokenResponseOK = astrov1.RotateApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 		JSON200: &apiToken1,
 	}
-	RotateDeploymentAPITokenResponseError = astrov1.RotateDeploymentApiTokenResponse{
+	RotateDeploymentAPITokenResponseError = astrov1.RotateApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body:    errorBodyUpdate,
 		JSON200: nil,
 	}
-	DeleteDeploymentAPITokenResponseOK = astrov1.DeleteDeploymentApiTokenResponse{
+	DeleteDeploymentAPITokenResponseOK = astrov1.DeleteApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	DeleteDeploymentAPITokenResponseError = astrov1.DeleteDeploymentApiTokenResponse{
+	DeleteDeploymentAPITokenResponseError = astrov1.DeleteApiTokenResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: errorBodyUpdate,
 	}
-	UpdateOrganizationAPITokenResponseOK = astrov1.UpdateOrganizationApiTokenResponse{
+	UpdateOrganizationAPITokenResponseOK = astrov1.UpdateApiTokenRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &apiToken1,
+		JSON200: &astrov1.SubjectRoles{},
 	}
 
-	UpdateOrganizationAPITokenResponseError = astrov1.UpdateOrganizationApiTokenResponse{
+	UpdateOrganizationAPITokenResponseError = astrov1.UpdateApiTokenRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
@@ -173,14 +182,14 @@ var (
 		JSON200: nil,
 	}
 
-	UpdateWorkspaceAPITokenResponseOK = astrov1.UpdateWorkspaceApiTokenResponse{
+	UpdateWorkspaceAPITokenResponseOK = astrov1.UpdateApiTokenRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &apiToken1,
+		JSON200: &astrov1.SubjectRoles{},
 	}
 
-	UpdateWorkspaceAPITokenResponseError = astrov1.UpdateWorkspaceApiTokenResponse{
+	UpdateWorkspaceAPITokenResponseError = astrov1.UpdateApiTokenRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
@@ -188,17 +197,18 @@ var (
 		JSON200: nil,
 	}
 
-	ListOrganizationAPITokensResponseOK = astrov1.ListOrganizationApiTokensResponse{
+	ListOrganizationAPITokensResponseOK = astrov1.ListApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.ListApiTokensPaginated{
-			ApiTokens: apiTokens,
-			Limit:     1,
-			Offset:    0,
+		JSON200: &astrov1.ApiTokensPaginated{
+			Tokens:     apiTokens,
+			Limit:      1,
+			Offset:     0,
+			TotalCount: len(apiTokens),
 		},
 	}
-	ListOrganizationAPITokensResponseError = astrov1.ListOrganizationApiTokensResponse{
+	ListOrganizationAPITokensResponseError = astrov1.ListApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
@@ -206,18 +216,19 @@ var (
 		JSON200: nil,
 	}
 
-	ListWorkspaceAPITokensResponseOK = astrov1.ListWorkspaceApiTokensResponse{
+	ListWorkspaceAPITokensResponseOK = astrov1.ListApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &astrov1.ListApiTokensPaginated{
-			ApiTokens: apiTokens,
-			Limit:     1,
-			Offset:    0,
+		JSON200: &astrov1.ApiTokensPaginated{
+			Tokens:     apiTokens,
+			Limit:      1,
+			Offset:     0,
+			TotalCount: len(apiTokens),
 		},
 	}
 
-	ListWorkspaceAPITokensResponseError = astrov1.ListWorkspaceApiTokensResponse{
+	ListWorkspaceAPITokensResponseError = astrov1.ListApiTokensResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
@@ -231,7 +242,7 @@ func (s *Suite) TestListTokens() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		err := ListTokens(mockClient, "", nil, out)
 		s.NoError(err)
 	})
@@ -240,7 +251,7 @@ func (s *Suite) TestListTokens() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 
 		err := ListTokens(mockClient, "otherDeployment", nil, out)
 
@@ -251,7 +262,7 @@ func (s *Suite) TestListTokens() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Twice()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Twice()
 		err := ListTokens(mockClient, "otherDeployment", nil, out)
 		s.ErrorContains(err, "failed to list tokens")
 	})
@@ -271,7 +282,7 @@ func (s *Suite) TestCreateToken() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("CreateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("CreateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenResponseOK, nil)
 
 		err := CreateToken("Token 1", "Description 1", "DEPLOYMENT_MEMBER", "", 100, false, out, mockClient)
 
@@ -282,7 +293,7 @@ func (s *Suite) TestCreateToken() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("CreateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("CreateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateDeploymentAPITokenResponseOK, nil)
 
 		err := CreateToken("Token 1", "Description 1", "DEPLOYMENT_MEMBER", "", 100, true, out, mockClient)
 
@@ -315,7 +326,7 @@ func (s *Suite) TestUpdateToken() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
@@ -330,8 +341,8 @@ func (s *Suite) TestUpdateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
-		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
+		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -354,8 +365,8 @@ func (s *Suite) TestUpdateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponse2O0, nil).Twice()
-		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponse2O0, nil).Twice()
+		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -378,7 +389,7 @@ func (s *Suite) TestUpdateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
 		err := UpdateToken("token1", "", "mockNewName", "mockDescription", "", "", out, mockClient, mockIamClient)
 		s.NoError(err)
 	})
@@ -388,7 +399,7 @@ func (s *Suite) TestUpdateToken() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil)
 		err := UpdateToken("", "", "", "", "", "", out, mockClient, mockIamClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
@@ -398,7 +409,7 @@ func (s *Suite) TestUpdateToken() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		err := UpdateToken("", "invalid name", "", "", "", "", out, mockClient, mockIamClient)
 		s.Equal(ErrDeploymentTokenNotFound, err)
 	})
@@ -419,7 +430,7 @@ func (s *Suite) TestUpdateToken() {
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseError, nil)
+		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseError, nil)
 		err := UpdateToken("token3", "", "", "", "", "", out, mockClient, mockIamClient)
 		s.Equal("failed to update token", err.Error())
 	})
@@ -440,8 +451,10 @@ func (s *Suite) TestUpdateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
-		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil)
+		// Use a role different from the token's current DEPLOYMENT_ADMIN to avoid short-circuit.
 		err := UpdateToken("", apiToken1.Name, "", "", "DEPLOYMENT_MEMBER", "", out, mockClient, mockIamClient)
 		s.NoError(err)
 	})
@@ -450,7 +463,7 @@ func (s *Suite) TestUpdateToken() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateDeploymentAPITokenResponseOK, nil)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil)
 
@@ -467,7 +480,7 @@ func (s *Suite) TestRotateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		err := RotateToken("token1", "", "", false, true, out, mockClient, mockIamClient)
 		s.NoError(err)
 	})
@@ -479,8 +492,8 @@ func (s *Suite) TestRotateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
-		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		err := RotateToken("", apiToken1.Name, "", false, true, out, mockClient, mockIamClient)
 		s.NoError(err)
 	})
@@ -492,8 +505,8 @@ func (s *Suite) TestRotateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
-		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		err := RotateToken("", apiToken1.Name, "", false, false, out, mockClient, mockIamClient)
 		s.NoError(err)
 	})
@@ -505,8 +518,8 @@ func (s *Suite) TestRotateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
-		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseOK, nil)
 		err := RotateToken("", apiToken1.Name, "", true, false, out, mockClient, mockIamClient)
 		s.NoError(err)
 	})
@@ -525,7 +538,7 @@ func (s *Suite) TestRotateToken() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil)
 		err := RotateToken("", "", "", false, false, out, mockClient, mockIamClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
@@ -535,7 +548,7 @@ func (s *Suite) TestRotateToken() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		err := RotateToken("", "invalid name", "", false, false, out, mockClient, mockIamClient)
 		s.Equal(ErrDeploymentTokenNotFound, err)
 	})
@@ -557,8 +570,8 @@ func (s *Suite) TestRotateToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
-		mockClient.On("RotateDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseError, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RotateDeploymentAPITokenResponseError, nil)
 		err := RotateToken("", apiToken1.Name, "", false, true, out, mockClient, mockIamClient)
 		s.Equal("failed to update token", err.Error())
 	})
@@ -572,8 +585,8 @@ func (s *Suite) TestDeleteToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
-		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
+		mockClient.On("DeleteApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
 		err := DeleteToken("", apiToken1.Name, "", true, out, mockClient, mockIamClient)
 		s.NoError(err)
 	})
@@ -585,7 +598,7 @@ func (s *Suite) TestDeleteToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
+		mockClient.On("DeleteApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
 		err := DeleteToken("token1", "", "", true, out, mockClient, mockIamClient)
 		s.NoError(err)
 	})
@@ -597,7 +610,7 @@ func (s *Suite) TestDeleteToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
+		mockClient.On("DeleteApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseOK, nil)
 		// mock os.Stdin
 		expectedInput := []byte("y")
 		r, w, err := os.Pipe()
@@ -637,7 +650,7 @@ func (s *Suite) TestDeleteToken() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil)
 		err := DeleteToken("", apiToken1.Name, "", true, out, mockClient, mockIamClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
@@ -647,7 +660,7 @@ func (s *Suite) TestDeleteToken() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
 		err := DeleteToken("", "invalid name", "", true, out, mockClient, mockIamClient)
 		s.Equal(ErrDeploymentTokenNotFound, err)
 	})
@@ -659,8 +672,8 @@ func (s *Suite) TestDeleteToken() {
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKDeploymentToken, nil)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
-		mockClient.On("DeleteDeploymentApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseError, nil)
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil)
+		mockClient.On("DeleteApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentAPITokenResponseError, nil)
 		err := DeleteToken("", apiToken1.Name, "", true, out, mockClient, mockIamClient)
 		s.Equal("failed to update token", err.Error())
 	})
@@ -669,7 +682,7 @@ func (s *Suite) TestDeleteToken() {
 func (s *Suite) TestGetDeploymentToken() {
 	s.Run("select token by id when name is empty", func() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		token, err := getDeploymentToken("token1", "", "testDeployment", "\nPlease select the deployment token you would like to delete or remove:", apiTokens)
 		s.NoError(err)
 		s.Equal(apiToken1, token)
@@ -677,7 +690,7 @@ func (s *Suite) TestGetDeploymentToken() {
 
 	s.Run("select token by name when id is empty and there is only one matching token", func() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		token, err := getDeploymentToken("", "Token 2", "testDeployment", "\nPlease select the deployment token you would like to delete or remove:", apiTokens)
 		s.NoError(err)
 		s.Equal(apiTokens[1], token)
@@ -685,7 +698,7 @@ func (s *Suite) TestGetDeploymentToken() {
 
 	s.Run("return error when token is not found by id", func() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		token, err := getDeploymentToken("nonexistent", "", "testDeployment", "\nPlease select the deployment token you would like to delete or remove:", apiTokens)
 		s.Equal(ErrDeploymentTokenNotFound, err)
 		s.Equal(astrov1.ApiToken{}, token)
@@ -693,7 +706,7 @@ func (s *Suite) TestGetDeploymentToken() {
 
 	s.Run("return error when token is not found by name", func() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Twice()
 		token, err := getDeploymentToken("", "Nonexistent Token", "testDeployment", "\nPlease select the deployment token you would like to delete or remove:", apiTokens)
 		s.Equal(ErrDeploymentTokenNotFound, err)
 		s.Equal(astrov1.ApiToken{}, token)
@@ -734,8 +747,8 @@ func (s *Suite) TestRemoveOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -757,7 +770,7 @@ func (s *Suite) TestRemoveOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -777,7 +790,7 @@ func (s *Suite) TestRemoveOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -798,8 +811,8 @@ func (s *Suite) TestRemoveOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseError, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -821,7 +834,7 @@ func (s *Suite) TestRemoveOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -867,8 +880,8 @@ func (s *Suite) TestRemoveWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -890,7 +903,7 @@ func (s *Suite) TestRemoveWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -910,7 +923,7 @@ func (s *Suite) TestRemoveWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -931,8 +944,8 @@ func (s *Suite) TestRemoveWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseError, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -954,7 +967,7 @@ func (s *Suite) TestRemoveWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1000,8 +1013,8 @@ func (s *Suite) TestUpsertOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1023,7 +1036,7 @@ func (s *Suite) TestUpsertOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -1044,8 +1057,8 @@ func (s *Suite) TestUpsertOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1067,7 +1080,7 @@ func (s *Suite) TestUpsertOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -1087,7 +1100,7 @@ func (s *Suite) TestUpsertOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1108,8 +1121,8 @@ func (s *Suite) TestUpsertOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseError, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1131,7 +1144,7 @@ func (s *Suite) TestUpsertOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1173,7 +1186,7 @@ func (s *Suite) TestUpsertOrgTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateOrganizationApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1198,8 +1211,8 @@ func (s *Suite) TestUpsertWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1221,7 +1234,7 @@ func (s *Suite) TestUpsertWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -1242,8 +1255,8 @@ func (s *Suite) TestUpsertWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1265,7 +1278,7 @@ func (s *Suite) TestUpsertWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -1285,7 +1298,7 @@ func (s *Suite) TestUpsertWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1306,8 +1319,8 @@ func (s *Suite) TestUpsertWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
-		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseError, nil).Once()
+		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseError, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1329,7 +1342,7 @@ func (s *Suite) TestUpsertWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
@@ -1371,7 +1384,7 @@ func (s *Suite) TestUpsertWorkspaceTokenDeploymentRole() {
 		out := new(bytes.Buffer)
 		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("UpdateWorkspaceApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
+		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil).Once()
 		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")

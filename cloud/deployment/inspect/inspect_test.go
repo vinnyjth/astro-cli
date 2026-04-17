@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package inspect
 
 import (
@@ -37,16 +34,16 @@ var (
 	astroMachine               = "a5"
 	mockCoreDeploymentResponse = []astrov1.Deployment{
 		{
-			Status:           "HEALTHY",
-			WorkloadIdentity: &workloadIdentity,
-			Id:               deploymentID,
+			Status:                    "HEALTHY",
+			EffectiveWorkloadIdentity: &workloadIdentity,
+			Id:                        deploymentID,
 		},
 	}
 	mockCoreDeploymentResponseAlpha = []astrov1.Deployment{
 		{
-			Status:           "HEALTHY",
-			Id:               deploymentID,
-			WorkloadIdentity: &workloadIdentity,
+			Status:                    "HEALTHY",
+			Id:                        deploymentID,
+			EffectiveWorkloadIdentity: &workloadIdentity,
 		},
 	}
 	mockListDeploymentsResponse = astrov1.ListDeploymentsResponse{
@@ -77,18 +74,20 @@ var (
 	envValue2                     = "baz"
 	nodePoolID                    = "test-wq-id"
 	nodePoolID1                   = "test-pool-id-1"
+	envUpdatedAt                  = time.Date(2023, time.February, 1, 12, 0, 0, 0, time.UTC)
+	envUpdatedAtPlus              = time.Date(2023, time.February, 1, 13, 0, 0, 0, time.UTC)
 	deploymentEnvironmentVariable = []astrov1.DeploymentEnvironmentVariable{
 		{
 			Key:       "foo",
 			Value:     &envValue,
 			IsSecret:  false,
-			UpdatedAt: "NOW",
+			UpdatedAt: envUpdatedAt,
 		},
 		{
 			Key:       "bar",
 			Value:     &envValue2,
 			IsSecret:  true,
-			UpdatedAt: "NOW+1",
+			UpdatedAt: envUpdatedAtPlus,
 		},
 	}
 	workerqueue = []astrov1.WorkerQueue{
@@ -167,36 +166,36 @@ var (
 	}
 	isDevelopmentMode = true
 	sourceDeployment  = astrov1.Deployment{
-		Id:                     deploymentID,
-		Name:                   "test-deployment-label",
-		Description:            &description,
-		WorkspaceName:          &workspaceName,
-		WorkspaceId:            "test-ws-id",
-		Namespace:              "great-release-name",
-		ClusterId:              &clusterID,
-		ClusterName:            &ClusterName,
-		ContactEmails:          &contactEmails,
-		Type:                   &hybridType,
-		Executor:               &executorCelery,
-		Region:                 &region,
-		RuntimeVersion:         "6.0.0",
-		AirflowVersion:         "2.4.0",
-		SchedulerAu:            &schedulerAU,
-		SchedulerReplicas:      schedulerReplicas,
-		WebServerAirflowApiUrl: "some-url/api/v1",
-		EnvironmentVariables:   &deploymentEnvironmentVariable,
-		WorkerQueues:           &workerqueue,
-		UpdatedAt:              time.Now(),
-		Status:                 "UNHEALTHY",
-		IsDagDeployEnabled:     true,
-		DefaultTaskPodCpu:      &defaultTaskPodCPU,
-		DefaultTaskPodMemory:   &defaultTaskPodMemory,
-		ResourceQuotaCpu:       &resourceQuotaCPU,
-		ResourceQuotaMemory:    &resourceQuotaMemory,
-		SchedulerSize:          &schedulerTestSize,
-		CloudProvider:          &cloudProvider,
-		IsDevelopmentMode:      &isDevelopmentMode,
-		WorkloadIdentity:       &workloadIdentity,
+		Id:                        deploymentID,
+		Name:                      "test-deployment-label",
+		Description:               &description,
+		WorkspaceName:             &workspaceName,
+		WorkspaceId:               "test-ws-id",
+		Namespace:                 "great-release-name",
+		ClusterId:                 &clusterID,
+		ClusterName:               &ClusterName,
+		ContactEmails:             &contactEmails,
+		Type:                      &hybridType,
+		Executor:                  &executorCelery,
+		Region:                    &region,
+		RuntimeVersion:            "6.0.0",
+		AirflowVersion:            "2.4.0",
+		SchedulerAu:               &schedulerAU,
+		SchedulerReplicas:         schedulerReplicas,
+		WebServerAirflowApiUrl:    "some-url/api/v1",
+		EnvironmentVariables:      &deploymentEnvironmentVariable,
+		WorkerQueues:              &workerqueue,
+		UpdatedAt:                 time.Now(),
+		Status:                    "UNHEALTHY",
+		IsDagDeployEnabled:        true,
+		DefaultTaskPodCpu:         &defaultTaskPodCPU,
+		DefaultTaskPodMemory:      &defaultTaskPodMemory,
+		ResourceQuotaCpu:          &resourceQuotaCPU,
+		ResourceQuotaMemory:       &resourceQuotaMemory,
+		SchedulerSize:             &schedulerTestSize,
+		CloudProvider:             &cloudProvider,
+		IsDevelopmentMode:         &isDevelopmentMode,
+		EffectiveWorkloadIdentity: &workloadIdentity,
 		ScalingSpec: &astrov1.DeploymentScalingSpec{
 			HibernationSpec: &astrov1.DeploymentHibernationSpec{
 				Override:  &hibernationOverride,
@@ -207,28 +206,28 @@ var (
 	taskLogBucket             = "task-log-bucket"
 	taskLogURLPattern         = "task-log-url-pattern"
 	sourceDeploymentDedicated = astrov1.Deployment{
-		Id:                     deploymentID,
-		Name:                   "test-deployment-label",
-		Description:            &description,
-		WorkspaceName:          &workspaceName,
-		WorkspaceId:            "test-ws-id",
-		Namespace:              "great-release-name",
-		ClusterId:              &clusterID,
-		ClusterName:            &ClusterName,
-		ContactEmails:          &contactEmails,
-		Type:                   &dedicatedType,
-		Executor:               &executorAstro,
-		RuntimeVersion:         "3.0-1",
-		AirflowVersion:         "3.0.0",
-		SchedulerAu:            &schedulerAU,
-		SchedulerReplicas:      schedulerReplicas,
-		WebServerAirflowApiUrl: "some-url/api/v1",
-		EnvironmentVariables:   &deploymentEnvironmentVariable,
-		UpdatedAt:              time.Now(),
-		Status:                 "UNHEALTHY",
-		IsDagDeployEnabled:     false,
-		SchedulerSize:          &schedulerTestSize,
-		WorkloadIdentity:       &workloadIdentity,
+		Id:                        deploymentID,
+		Name:                      "test-deployment-label",
+		Description:               &description,
+		WorkspaceName:             &workspaceName,
+		WorkspaceId:               "test-ws-id",
+		Namespace:                 "great-release-name",
+		ClusterId:                 &clusterID,
+		ClusterName:               &ClusterName,
+		ContactEmails:             &contactEmails,
+		Type:                      &dedicatedType,
+		Executor:                  &executorAstro,
+		RuntimeVersion:            "3.0-1",
+		AirflowVersion:            "3.0.0",
+		SchedulerAu:               &schedulerAU,
+		SchedulerReplicas:         schedulerReplicas,
+		WebServerAirflowApiUrl:    "some-url/api/v1",
+		EnvironmentVariables:      &deploymentEnvironmentVariable,
+		UpdatedAt:                 time.Now(),
+		Status:                    "UNHEALTHY",
+		IsDagDeployEnabled:        false,
+		SchedulerSize:             &schedulerTestSize,
+		EffectiveWorkloadIdentity: &workloadIdentity,
 		RemoteExecution: &astrov1.DeploymentRemoteExecution{
 			Enabled:                true,
 			AllowedIpAddressRanges: []string{"0.0.0.0/0"},
@@ -520,7 +519,7 @@ func TestGetDeploymentInspectInfo(t *testing.T) {
 func TestGetDeploymentConfig(t *testing.T) {
 	t.Run("returns deployment config for the requested cloud deployment", func(t *testing.T) {
 		sourceDeployment.Type = &hybridType
-		sourceDeployment.WorkloadIdentity = &workloadIdentity
+		sourceDeployment.EffectiveWorkloadIdentity = &workloadIdentity
 		cloudProvider := astrov1.DeploymentCloudProviderAWS
 		sourceDeployment.CloudProvider = &cloudProvider
 		var actualDeploymentConfig deploymentConfig
@@ -547,7 +546,7 @@ func TestGetDeploymentConfig(t *testing.T) {
 		assert.Equal(t, expectedDeploymentConfig, actualDeploymentConfig)
 
 		// clear workload identity
-		sourceDeployment.WorkloadIdentity = nil
+		sourceDeployment.EffectiveWorkloadIdentity = nil
 	})
 
 	t.Run("returns deployment config for the requested cloud standard deployment", func(t *testing.T) {
@@ -737,11 +736,11 @@ func TestFormatPrintableDeployment(t *testing.T) {
     environment_variables:
         - is_secret: false
           key: foo
-          updated_at: NOW
+          updated_at: "2023-02-01T12:00:00Z"
           value: bar
         - is_secret: true
           key: bar
-          updated_at: NOW+1
+          updated_at: "2023-02-01T13:00:00Z"
           value: baz
     configuration:
         name: test-deployment-label
@@ -832,7 +831,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
     environment_variables:
         - is_secret: false
           key: foo
-          updated_at: NOW
+          updated_at: "2023-02-01T12:00:00Z"
           value: bar
     configuration:
         name: ""
@@ -921,11 +920,11 @@ func TestFormatPrintableDeployment(t *testing.T) {
     environment_variables:
         - is_secret: false
           key: foo
-          updated_at: NOW
+          updated_at: "2023-02-01T12:00:00Z"
           value: bar
         - is_secret: true
           key: bar
-          updated_at: NOW+1
+          updated_at: "2023-02-01T13:00:00Z"
           value: baz
     configuration:
         name: test-deployment-label
@@ -1020,13 +1019,13 @@ func TestFormatPrintableDeployment(t *testing.T) {
             {
                 "is_secret": false,
                 "key": "foo",
-                "updated_at": "NOW",
+                "updated_at": "2023-02-01T12:00:00Z",
                 "value": "bar"
             },
             {
                 "is_secret": true,
                 "key": "bar",
-                "updated_at": "NOW+1",
+                "updated_at": "2023-02-01T13:00:00Z",
                 "value": "baz"
             }
         ],
@@ -1129,7 +1128,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
             {
                 "is_secret": false,
                 "key": "foo",
-                "updated_at": "NOW",
+                "updated_at": "2023-02-01T12:00:00Z",
                 "value": "bar"
             }
         ],
@@ -1364,7 +1363,7 @@ func TestGetTemplate(t *testing.T) {
 		}
 		expected.Deployment.EnvVars = newEnvVars
 		for i := range expected.Deployment.EnvVars {
-			expected.Deployment.EnvVars[i].UpdatedAt = "NOW"
+			expected.Deployment.EnvVars[i].UpdatedAt = "2023-02-01T12:00:00Z"
 		}
 
 		actual := getTemplate(&decoded)
@@ -1398,7 +1397,7 @@ func TestGetTemplate(t *testing.T) {
 			}
 		}
 		for i := range expected.Deployment.EnvVars {
-			expected.Deployment.EnvVars[i].UpdatedAt = "NOW"
+			expected.Deployment.EnvVars[i].UpdatedAt = "2023-02-01T12:00:00Z"
 		}
 		expected.Deployment.EnvVars = newEnvVars
 		actual := getTemplate(&decoded)

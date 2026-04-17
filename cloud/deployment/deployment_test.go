@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package deployment
 
 import (
@@ -54,7 +51,7 @@ var (
 	mockCoreDeploymentResponse     = []astrov1.Deployment{}
 	mockListDeploymentsResponse    = astrov1.ListDeploymentsResponse{}
 	emptyListDeploymentsResponse   = astrov1.ListDeploymentsResponse{}
-	schedulerAU                    = 0
+	schedulerAU                    = 5
 	clusterID                      = "cluster-id"
 	executorCelery                 = astrov1.DeploymentExecutorCELERY
 	executorKubernetes             = astrov1.DeploymentExecutorKUBERNETES
@@ -163,6 +160,7 @@ func MockResponseInit() {
 			Status:              "HEALTHY",
 			Type:                &hybridType,
 			SchedulerAu:         &schedulerAU,
+			SchedulerReplicas:   1,
 			ClusterId:           &clusterID,
 			Executor:            &executorCelery,
 			IsHighAvailability:  &highAvailability,
@@ -178,31 +176,29 @@ func MockResponseInit() {
 			StatusCode: 200,
 		},
 		JSON200: &astrov1.Deployment{
-			Id:                  "test-id-2",
-			RuntimeVersion:      "4.2.5",
-			Namespace:           "test-name",
-			WorkspaceId:         ws,
-			WebServerUrl:        "test-url",
-			IsDagDeployEnabled:  false,
-			Name:                "test",
-			Status:              "HEALTHY",
-			Type:                &hybridType,
-			SchedulerAu:         &schedulerAU,
-			ClusterId:           &clusterID,
-			Executor:            &executorCelery,
-			IsHighAvailability:  &highAvailability,
-			ResourceQuotaCpu:    &resourceQuotaCPU,
-			ResourceQuotaMemory: &ResourceQuotaMemory,
-			SchedulerSize:       &schedulerSize,
-			WorkerQueues:        &[]astrov1.WorkerQueue{},
-			WorkloadIdentity:    &testWorkloadIdentity,
+			Id:                        "test-id-2",
+			RuntimeVersion:            "4.2.5",
+			Namespace:                 "test-name",
+			WorkspaceId:               ws,
+			WebServerUrl:              "test-url",
+			IsDagDeployEnabled:        false,
+			Name:                      "test",
+			Status:                    "HEALTHY",
+			Type:                      &hybridType,
+			SchedulerAu:               &schedulerAU,
+			SchedulerReplicas:         1,
+			ClusterId:                 &clusterID,
+			Executor:                  &executorCelery,
+			IsHighAvailability:        &highAvailability,
+			ResourceQuotaCpu:          &resourceQuotaCPU,
+			ResourceQuotaMemory:       &ResourceQuotaMemory,
+			SchedulerSize:             &schedulerSize,
+			WorkerQueues:              &[]astrov1.WorkerQueue{},
+			EffectiveWorkloadIdentity: &testWorkloadIdentity,
 		},
 	}
 	GetDeploymentOptionsResponseOK = astrov1.GetDeploymentOptionsResponse{
 		JSON200: &astrov1.DeploymentOptions{
-			DefaultValues: astrov1.DefaultValueOptions{
-				WorkerMachineName: "test-machine",
-			},
 			ResourceQuotas: astrov1.ResourceQuotaOptions{
 				ResourceQuota: astrov1.ResourceOption{
 					Cpu: astrov1.ResourceRange{
@@ -236,11 +232,10 @@ func MockResponseInit() {
 	}
 	workspaceTestDescription = "test workspace"
 	workspace1 = astrov1.Workspace{
-		Name:                         "test-workspace",
-		Description:                  &workspaceTestDescription,
-		ApiKeyOnlyDeploymentsDefault: false,
-		Id:                           "workspace-id",
-		OrganizationId:               "test-org-id",
+		Name:           "test-workspace",
+		Description:    &workspaceTestDescription,
+		Id:             "workspace-id",
+		OrganizationId: "test-org-id",
 	}
 	workspaces = []astrov1.Workspace{
 		workspace1,
@@ -701,13 +696,13 @@ func (s *Suite) TestIsDeploymentDedicated() {
 func (s *Suite) TestSelectRegion() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	s.Run("list regions failure", func() {
-		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGcp) //nolint
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGCP) //nolint
 		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeDEDICATED), //nolint
 		}
 
-		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, getSharedClusterOptionsParams).Return(nil, errMock).Once()
+		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, mock.Anything, getSharedClusterOptionsParams).Return(nil, errMock).Once()
 
 		_, err := selectRegion("gcp", "", mockCoreClient)
 		s.ErrorIs(err, errMock)
@@ -715,10 +710,10 @@ func (s *Suite) TestSelectRegion() {
 	})
 
 	s.Run("region via selection", func() {
-		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGcp) //nolint
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGCP) //nolint
 		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeDEDICATED), //nolint
 		}
 
 		mockOKRegionResponse := &astrov1.GetClusterOptionsResponse{
@@ -730,7 +725,7 @@ func (s *Suite) TestSelectRegion() {
 			},
 		}
 
-		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, getSharedClusterOptionsParams).Return(mockOKRegionResponse, nil).Once()
+		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, mock.Anything, getSharedClusterOptionsParams).Return(mockOKRegionResponse, nil).Once()
 
 		// mock os.Stdin
 		input := []byte("1")
@@ -750,10 +745,10 @@ func (s *Suite) TestSelectRegion() {
 	})
 
 	s.Run("region via selection aws", func() {
-		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderAws) //nolint
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderAWS) //nolint
 		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeDEDICATED), //nolint
 		}
 
 		mockOKRegionResponse := &astrov1.GetClusterOptionsResponse{
@@ -765,7 +760,7 @@ func (s *Suite) TestSelectRegion() {
 			},
 		}
 
-		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, getSharedClusterOptionsParams).Return(mockOKRegionResponse, nil).Once()
+		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, mock.Anything, getSharedClusterOptionsParams).Return(mockOKRegionResponse, nil).Once()
 
 		// mock os.Stdin
 		input := []byte("1")
@@ -785,10 +780,10 @@ func (s *Suite) TestSelectRegion() {
 	})
 
 	s.Run("region invalid selection", func() {
-		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGcp) //nolint
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGCP) //nolint
 		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeDEDICATED), //nolint
 		}
 
 		mockOKRegionResponse := &astrov1.GetClusterOptionsResponse{
@@ -800,7 +795,7 @@ func (s *Suite) TestSelectRegion() {
 			},
 		}
 
-		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, getSharedClusterOptionsParams).Return(mockOKRegionResponse, nil).Once()
+		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, mock.Anything, getSharedClusterOptionsParams).Return(mockOKRegionResponse, nil).Once()
 
 		// mock os.Stdin
 		input := []byte("4")
@@ -819,10 +814,10 @@ func (s *Suite) TestSelectRegion() {
 	})
 
 	s.Run("not able to find region", func() {
-		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGcp) //nolint
+		provider := astrov1.GetClusterOptionsParamsProvider(astrov1.GetClusterOptionsParamsProviderGCP) //nolint
 		getSharedClusterOptionsParams := &astrov1.GetClusterOptionsParams{
 			Provider: &provider,
-			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeSHARED), //nolint
+			Type:     astrov1.GetClusterOptionsParamsType(astrov1.GetClusterOptionsParamsTypeDEDICATED), //nolint
 		}
 
 		mockOKRegionResponse := &astrov1.GetClusterOptionsResponse{
@@ -834,7 +829,7 @@ func (s *Suite) TestSelectRegion() {
 			},
 		}
 
-		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, getSharedClusterOptionsParams).Return(mockOKRegionResponse, nil).Once()
+		mockCoreClient.On("GetClusterOptionsWithResponse", mock.Anything, mock.Anything, getSharedClusterOptionsParams).Return(mockOKRegionResponse, nil).Once()
 
 		_, err := selectRegion("gcp", "test-invalid-region", mockCoreClient)
 		s.Error(err)
@@ -2573,7 +2568,7 @@ func (s *Suite) TestCreateDefaultTaskPodCPU() {
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		cpu := CreateDefaultTaskPodCPU("", false, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.DefaultPodSizeOption{Cpu: astrov1.ResourceRange{Default: "0.5CPU"}}}})
+		cpu := CreateDefaultTaskPodCPU("", false, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.ResourceOption{Cpu: astrov1.ResourceRange{Default: "0.5CPU"}}}})
 		s.Equal("0.5CPU", *cpu)
 	})
 }
@@ -2590,7 +2585,7 @@ func (s *Suite) TestCreateDefaultTaskPodMemory() {
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		memory := CreateDefaultTaskPodMemory("", false, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.DefaultPodSizeOption{Memory: astrov1.ResourceRange{Default: "2Gi"}}}})
+		memory := CreateDefaultTaskPodMemory("", false, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.ResourceOption{Memory: astrov1.ResourceRange{Default: "2Gi"}}}})
 		s.Equal("2Gi", *memory)
 	})
 }
@@ -2647,7 +2642,7 @@ func (s *Suite) TestUpdateDefaultTaskPodCPU() {
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		cpu := UpdateDefaultTaskPodCPU("", &astrov1.Deployment{}, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.DefaultPodSizeOption{Cpu: astrov1.ResourceRange{Default: "0.5CPU"}}}})
+		cpu := UpdateDefaultTaskPodCPU("", &astrov1.Deployment{}, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.ResourceOption{Cpu: astrov1.ResourceRange{Default: "0.5CPU"}}}})
 		s.Equal("0.5CPU", *cpu)
 	})
 
@@ -2675,7 +2670,7 @@ func (s *Suite) TestUpdateDefaultTaskPodMemory() {
 	})
 
 	s.Run("defaults to config option if Remote Execution is disabled", func() {
-		memory := UpdateDefaultTaskPodMemory("", &astrov1.Deployment{}, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.DefaultPodSizeOption{Memory: astrov1.ResourceRange{Default: "2Gi"}}}})
+		memory := UpdateDefaultTaskPodMemory("", &astrov1.Deployment{}, &astrov1.DeploymentOptions{ResourceQuotas: astrov1.ResourceQuotaOptions{DefaultPodSize: astrov1.ResourceOption{Memory: astrov1.ResourceRange{Default: "2Gi"}}}})
 		s.Equal("2Gi", *memory)
 	})
 

@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package deployment
 
 import (
@@ -14,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
 )
 
@@ -26,6 +24,9 @@ var (
 
 func TestVariableList(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
+	mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	MockResponseInit()
 	variableValue := "test-value-1"
 	t.Run("success", func(t *testing.T) {
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(2)
@@ -98,6 +99,9 @@ func TestVariableList(t *testing.T) {
 
 func TestVariableModify(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
+	mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	mockCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	MockResponseInit()
 	cloudProvider := astrov1.DeploymentCloudProviderGCP
 	mockUpdateDeploymentResponse := astrov1.UpdateDeploymentResponse{
 		JSON200: &astrov1.Deployment{

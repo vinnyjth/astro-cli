@@ -835,7 +835,7 @@ func deploymentCreate(cmd *cobra.Command, _ []string, out io.Writer) error { //n
 
 	// validate cloudProvider
 	if cloudProvider != "" {
-		if !isValidCloudProvider(astrov1.ClusterCloudProvider(cloudProvider)) {
+		if !isValidCloudProvider(astrov1.ClusterCloudProvider(strings.ToUpper(cloudProvider))) {
 			return fmt.Errorf("%s is %w", cloudProvider, errInvalidCloudProvider)
 		}
 	}

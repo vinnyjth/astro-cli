@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package team
 
 import (
@@ -16,7 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/astronomer/astro-cli/astro-client-v1"
+	astrov1 "github.com/astronomer/astro-cli/astro-client-v1"
 	astrov1_mocks "github.com/astronomer/astro-cli/astro-client-v1/mocks"
 	"github.com/astronomer/astro-cli/cloud/user"
 	testUtil "github.com/astronomer/astro-cli/pkg/testing"
@@ -32,35 +29,42 @@ func TestTeam(t *testing.T) {
 
 // org team variables
 var (
-	errorNetwork = errors.New("network error")
-	orgRole      = "ORGANIZATION_MEMBER"
-	description  = "mock description"
-	user1        = astrov1.User{
-		CreatedAt: time.Now(),
-		FullName:  "user 1",
-		Id:        "user1-id",
-		OrgRole:   &orgRole,
-		Username:  "user@1.com",
+	errorNetwork  = errors.New("network error")
+	userOrgRole   = astrov1.UserOrganizationRole("ORGANIZATION_MEMBER")
+	description   = "mock description"
+	user1FullName = "user 1"
+	user1         = astrov1.User{
+		CreatedAt:        time.Now(),
+		FullName:         user1FullName,
+		Id:               "user1-id",
+		OrganizationRole: &userOrgRole,
+		Username:         "user@1.com",
 	}
 	teamMembers = []astrov1.TeamMember{{
 		UserId:   user1.Id,
 		Username: user1.Username,
 		FullName: &user1.FullName,
 	}}
+	workspaceRole       = "WORKSPACE_MEMBER"
+	workspaceID         = "ck05r3bor07h40d02y2hw4n4v"
+	team1WorkspaceRoles = []astrov1.WorkspaceRole{
+		{WorkspaceId: workspaceID, Role: astrov1.WorkspaceRoleRole(workspaceRole)},
+	}
 	team1 = astrov1.Team{
-		CreatedAt:   time.Now(),
-		Name:        "team 1",
-		Description: &description,
-		Id:          "team1-id",
-		Members:     &teamMembers,
+		CreatedAt:        time.Now(),
+		Name:             "team 1",
+		Description:      &description,
+		Id:               "team1-id",
+		OrganizationRole: astrov1.TeamOrganizationRole("ORGANIZATION_MEMBER"),
+		WorkspaceRoles:   &team1WorkspaceRoles,
 	}
 	team2 = astrov1.Team{
-		CreatedAt:    time.Now(),
-		Name:         "team 2",
-		Description:  &description,
-		Id:           "team2-id",
-		Members:      &teamMembers,
-		IsIdpManaged: true,
+		CreatedAt:        time.Now(),
+		Name:             "team 2",
+		Description:      &description,
+		Id:               "team2-id",
+		OrganizationRole: astrov1.TeamOrganizationRole("ORGANIZATION_MEMBER"),
+		IsIdpManaged:     true,
 	}
 	teams = []astrov1.Team{
 		team1,
@@ -95,7 +99,9 @@ var (
 		JSON200: nil,
 	}
 	emptyMembershipTeam = astrov1.Team{
-		Id: team1.Id,
+		Id:               team1.Id,
+		Name:             team1.Name,
+		OrganizationRole: astrov1.TeamOrganizationRole("ORGANIZATION_MEMBER"),
 	}
 	GetTeamWithResponseEmptyMembership = astrov1.GetTeamResponse{
 		HTTPResponse: &http.Response{
@@ -103,7 +109,7 @@ var (
 		},
 		JSON200: &emptyMembershipTeam,
 	}
-	ListOrganizationTeamsResponseOK = astrov1.ListOrganizationTeamsResponse{
+	ListTeamsResponseOK = astrov1.ListTeamsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -114,7 +120,7 @@ var (
 			Teams:      teams,
 		},
 	}
-	ListOrganizationTeamsResponseEmpty = astrov1.ListOrganizationTeamsResponse{
+	ListTeamsResponseEmpty = astrov1.ListTeamsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -124,7 +130,7 @@ var (
 			TotalCount: 1,
 		},
 	}
-	ListOrganizationTeamsResponseEmptyMembership = astrov1.ListOrganizationTeamsResponse{
+	ListTeamsWorkspaceResponseOK = astrov1.ListTeamsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -132,74 +138,7 @@ var (
 			Limit:      1,
 			Offset:     0,
 			TotalCount: 1,
-			Teams: []astrov1.Team{
-				{Id: team1.Id},
-			},
-		},
-	}
-	errorBodyList, _ = json.Marshal(astrov1.Error{
-		Message: "failed to list teams",
-	})
-	ListOrganizationTeamsResponseError = astrov1.ListOrganizationTeamsResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body:    errorBodyList,
-		JSON200: nil,
-	}
-)
-
-// workspace teams variables
-var (
-	workspaceRole = "WORKSPACE_MEMBER"
-	workspaceID   = "ck05r3bor07h40d02y2hw4n4v"
-	roles         = []astrov1.TeamRole{
-		{EntityType: "WORKSPACE", EntityId: workspaceID, Role: workspaceRole},
-	}
-	workspaceTeam1 = astrov1.Team{
-		CreatedAt:   time.Now(),
-		Name:        "team 1",
-		Id:          "team1-id",
-		Description: &description,
-		Roles:       &roles,
-	}
-	workspaceTeams = []astrov1.Team{
-		workspaceTeam1,
-	}
-	ListWorkspaceTeamsResponseOK = astrov1.ListWorkspaceTeamsResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-		JSON200: &astrov1.TeamsPaginated{
-			Limit:      1,
-			Offset:     0,
-			TotalCount: 1,
-			Teams:      workspaceTeams,
-		},
-	}
-	ListWorkspaceTeamsResponseEmpty = astrov1.ListWorkspaceTeamsResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-		JSON200: &astrov1.TeamsPaginated{
-			Limit:      1,
-			Offset:     0,
-			TotalCount: 1,
-		},
-	}
-	ListWorkspaceTeamsResponseError = astrov1.ListWorkspaceTeamsResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body:    errorBodyList,
-		JSON200: nil,
-	}
-	MutateWorkspaceTeamRoleResponseOK = astrov1.MutateWorkspaceTeamRoleResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-		JSON200: &astrov1.TeamRole{
-			Role: "WORKSPACE_MEMBER",
+			Teams:      []astrov1.Team{team1},
 		},
 	}
 	errorBodyUpdateRole, _ = json.Marshal(astrov1.Error{
@@ -208,23 +147,22 @@ var (
 	errorBodyUpdate, _ = json.Marshal(astrov1.Error{
 		Message: "failed to update team",
 	})
-	MutateWorkspaceTeamRoleResponseError = astrov1.MutateWorkspaceTeamRoleResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body:    errorBodyUpdate,
-		JSON200: nil,
-	}
-	DeleteWorkspaceTeamResponseOK = astrov1.DeleteWorkspaceTeamResponse{
+	UpdateTeamRolesResponseOK = astrov1.UpdateTeamRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
 	}
-	DeleteWorkspaceTeamResponseError = astrov1.DeleteWorkspaceTeamResponse{
+	UpdateTeamRolesResponseError = astrov1.UpdateTeamRolesResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 500,
 		},
 		Body: errorBodyUpdate,
+	}
+	UpdateTeamRolesResponseRoleError = astrov1.UpdateTeamRolesResponse{
+		HTTPResponse: &http.Response{
+			StatusCode: 500,
+		},
+		Body: errorBodyUpdateRole,
 	}
 	DeleteOrganizationTeamResponseOK = astrov1.DeleteTeamResponse{
 		HTTPResponse: &http.Response{
@@ -248,22 +186,11 @@ var (
 		},
 		Body: errorBodyUpdate,
 	}
-	MutateOrgTeamRoleResponseOK = astrov1.MutateOrgTeamRoleResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-	}
-	MutateOrgTeamRoleResponseError = astrov1.MutateOrgTeamRoleResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body: errorBodyUpdateRole,
-	}
 	CreateTeamResponseOK = astrov1.CreateTeamResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
-		JSON200: &workspaceTeam1,
+		JSON200: &team1,
 	}
 	CreateTeamResponseError = astrov1.CreateTeamResponse{
 		HTTPResponse: &http.Response{
@@ -271,10 +198,10 @@ var (
 		},
 		Body: errorBodyUpdate,
 	}
-	users = []astrov1.User{
+	usersList = []astrov1.User{
 		user1,
 	}
-	ListOrgUsersResponseOK = astrov1.ListOrgUsersResponse{
+	ListUsersResponseOK = astrov1.ListUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -282,10 +209,10 @@ var (
 			Limit:      1,
 			Offset:     0,
 			TotalCount: 1,
-			Users:      users,
+			Users:      usersList,
 		},
 	}
-	ListOrgUsersResponseEmpty = astrov1.ListOrgUsersResponse{
+	ListUsersResponseEmpty = astrov1.ListUsersResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
 		},
@@ -320,73 +247,39 @@ var (
 		},
 		Body: errorBodyUpdateTeamMembership,
 	}
+	ListTeamMembersResponseOK = astrov1.ListTeamMembersResponse{
+		HTTPResponse: &http.Response{
+			StatusCode: 200,
+		},
+		JSON200: &astrov1.TeamMembersPaginated{
+			Limit:       1,
+			Offset:      0,
+			TotalCount:  1,
+			TeamMembers: teamMembers,
+		},
+	}
+	ListTeamMembersResponseEmpty = astrov1.ListTeamMembersResponse{
+		HTTPResponse: &http.Response{
+			StatusCode: 200,
+		},
+		JSON200: &astrov1.TeamMembersPaginated{
+			Limit:      1,
+			Offset:     0,
+			TotalCount: 0,
+		},
+	}
 )
 
 // deployment teams variables
-
 var (
-	deploymentID                  = "ck05r3bor07h40d02y2hw4n4d"
-	ListDeploymentTeamsResponseOK = astrov1.ListDeploymentTeamsResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-		JSON200: &astrov1.TeamsPaginated{
-			Limit:      1,
-			Offset:     0,
-			TotalCount: 1,
-			Teams:      workspaceTeams,
-		},
-	}
-	ListDeploymentTeamsResponseEmpty = astrov1.ListDeploymentTeamsResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-		JSON200: &astrov1.TeamsPaginated{
-			Limit:      1,
-			Offset:     0,
-			TotalCount: 1,
-		},
-	}
-	ListDeploymentTeamsResponseError = astrov1.ListDeploymentTeamsResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body:    errorBodyList,
-		JSON200: nil,
-	}
-	MutateDeploymentTeamRoleResponseOK = astrov1.MutateDeploymentTeamRoleResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-		JSON200: &astrov1.TeamRole{
-			Role: "DEPLOYMENT_ADMIN",
-		},
-	}
-	MutateDeploymentTeamRoleResponseError = astrov1.MutateDeploymentTeamRoleResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body:    errorBodyUpdate,
-		JSON200: nil,
-	}
-	DeleteDeploymentTeamResponseOK = astrov1.DeleteDeploymentTeamResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 200,
-		},
-	}
-	DeleteDeploymentTeamResponseError = astrov1.DeleteDeploymentTeamResponse{
-		HTTPResponse: &http.Response{
-			StatusCode: 500,
-		},
-		Body: errorBodyUpdate,
-	}
+	deploymentID = "ck05r3bor07h40d02y2hw4n4d"
 )
 
 func (s *Suite) TestListOrgTeamsData() {
 	s.Run("returns structured team data", func() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
 
 		data, err := ListOrgTeamsData(mockClient)
 		s.NoError(err)
@@ -398,7 +291,7 @@ func (s *Suite) TestListOrgTeamsData() {
 	s.Run("returns error on failure", func() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 
 		_, err := ListOrgTeamsData(mockClient)
 		s.Error(err)
@@ -409,7 +302,7 @@ func (s *Suite) TestListOrgTeamsWithFormat() {
 	s.Run("json output", func() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
 
 		buf := new(bytes.Buffer)
 		err := ListOrgTeamsWithFormat(mockClient, "json", "", buf)
@@ -429,7 +322,7 @@ func (s *Suite) TestUpdateWorkspaceTeamRole() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 		err := UpdateWorkspaceTeamRole(team1.Id, "WORKSPACE_MEMBER", "", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -438,7 +331,7 @@ func (s *Suite) TestUpdateWorkspaceTeamRole() {
 	s.Run("error path no workspace teams found", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceTeamsResponseEmpty, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseEmpty, nil).Twice()
 		err := UpdateWorkspaceTeamRole("", "WORKSPACE_MEMBER", "", out, mockClient)
 		s.EqualError(err, "no teams found in your workspace")
 	})
@@ -451,20 +344,20 @@ func (s *Suite) TestUpdateWorkspaceTeamRole() {
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when MutateWorkspaceTeamRoleWithResponse return network error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse return network error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := UpdateWorkspaceTeamRole(team1.Id, "WORKSPACE_MEMBER", "", out, mockClient)
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when MutateWorkspaceTeamRoleWithResponse returns an error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse returns an error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceTeamRoleResponseError, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseError, nil).Once()
 		err := UpdateWorkspaceTeamRole(team1.Id, "WORKSPACE_MEMBER", "", out, mockClient)
 		s.EqualError(err, "failed to update team")
 	})
@@ -492,7 +385,7 @@ func (s *Suite) TestUpdateWorkspaceTeamRole() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsWorkspaceResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -506,7 +399,7 @@ func (s *Suite) TestUpdateWorkspaceTeamRole() {
 		os.Stdin = r
 
 		expectedOut := "The workspace team team1-id role was successfully updated to WORKSPACE_MEMBER\n"
-		mockClient.On("MutateWorkspaceTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 
 		err = UpdateWorkspaceTeamRole("", "WORKSPACE_MEMBER", "", out, mockClient)
 		s.NoError(err)
@@ -521,7 +414,7 @@ func (s *Suite) TestAddWorkspaceTeam() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 		err := AddWorkspaceTeam(team1.Id, "WORKSPACE_MEMBER", "", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -535,20 +428,20 @@ func (s *Suite) TestAddWorkspaceTeam() {
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when MutateWorkspaceTeamRoleWithResponse return network error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse return network error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := AddWorkspaceTeam(team1.Id, "WORKSPACE_MEMBER", "", out, mockClient)
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when MutateWorkspaceTeamRoleWithResponse returns an error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse returns an error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateWorkspaceTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceTeamRoleResponseError, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseError, nil).Once()
 		err := AddWorkspaceTeam(team1.Id, "WORKSPACE_MEMBER", "", out, mockClient)
 		s.EqualError(err, "failed to update team")
 	})
@@ -576,7 +469,7 @@ func (s *Suite) TestAddWorkspaceTeam() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -590,7 +483,7 @@ func (s *Suite) TestAddWorkspaceTeam() {
 		os.Stdin = r
 
 		expectedOut := "The team team1-id was successfully added to the workspace with the role WORKSPACE_MEMBER\n"
-		mockClient.On("MutateWorkspaceTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateWorkspaceTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 
 		err = AddWorkspaceTeam("", "WORKSPACE_MEMBER", "", out, mockClient)
 		s.NoError(err)
@@ -605,7 +498,7 @@ func (s *Suite) TestRemoveWorkspaceTeam() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteWorkspaceTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceTeamResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 		err := RemoveWorkspaceTeam(team1.Id, "", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -619,20 +512,20 @@ func (s *Suite) TestRemoveWorkspaceTeam() {
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when DeleteWorkspaceTeamWithResponse return network error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse return network error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteWorkspaceTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := RemoveWorkspaceTeam(team1.Id, "", out, mockClient)
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when DeleteWorkspaceTeamWithResponse returns an error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse returns an error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteWorkspaceTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceTeamResponseError, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseError, nil).Once()
 		err := RemoveWorkspaceTeam(team1.Id, "", out, mockClient)
 		s.EqualError(err, "failed to update team")
 	})
@@ -652,7 +545,7 @@ func (s *Suite) TestRemoveWorkspaceTeam() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsWorkspaceResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -666,7 +559,7 @@ func (s *Suite) TestRemoveWorkspaceTeam() {
 		os.Stdin = r
 
 		expectedOutMessage := fmt.Sprintf("Astro Team %s was successfully removed from workspace %s\n", team1.Name, workspaceID)
-		mockClient.On("DeleteWorkspaceTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceTeamResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 
 		err = RemoveWorkspaceTeam("", "", out, mockClient)
 		s.NoError(err)
@@ -681,7 +574,7 @@ func (s *Suite) TestDelete() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
+		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
 		err := Delete(team1.Id, false, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -692,7 +585,7 @@ func (s *Suite) TestDelete() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
+		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
 		defer testUtil.MockUserInput(s.T(), "y")()
 		err := Delete(team2.Id, false, out, mockClient)
 		s.NoError(err)
@@ -704,7 +597,7 @@ func (s *Suite) TestDelete() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
+		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
 		err := Delete(team2.Id, true, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -714,7 +607,7 @@ func (s *Suite) TestDelete() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
+		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
 		defer testUtil.MockUserInput(s.T(), "n")()
 		err := Delete(team2.Id, false, out, mockClient)
 		s.NoError(err)
@@ -724,7 +617,7 @@ func (s *Suite) TestDelete() {
 	s.Run("error path no org teams found", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseEmpty, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseEmpty, nil).Twice()
 		err := Delete("", false, out, mockClient)
 		s.EqualError(err, "no teams found in your organization")
 	})
@@ -741,7 +634,7 @@ func (s *Suite) TestDelete() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := Delete(team1.Id, false, out, mockClient)
 		s.EqualError(err, "network error")
 	})
@@ -750,7 +643,7 @@ func (s *Suite) TestDelete() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseError, nil).Once()
+		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseError, nil).Once()
 		err := Delete(team1.Id, false, out, mockClient)
 		s.EqualError(err, "failed to update team")
 	})
@@ -769,7 +662,7 @@ func (s *Suite) TestDelete() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -783,7 +676,7 @@ func (s *Suite) TestDelete() {
 		os.Stdin = r
 
 		expectedOutMessage := fmt.Sprintf("Astro Team %s was successfully deleted\n", team1.Name)
-		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
+		mockClient.On("DeleteTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteOrganizationTeamResponseOK, nil).Once()
 
 		err = Delete("", false, out, mockClient)
 		s.NoError(err)
@@ -811,7 +704,7 @@ func (s *Suite) TestUpdate() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("UpdateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamResponseOK, nil).Once()
-		mockClient.On("MutateOrgTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateOrgTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 		err := UpdateTeam(team1.Id, "name", "description", role, false, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -827,24 +720,24 @@ func (s *Suite) TestUpdate() {
 		s.EqualError(err, "requested role is invalid. Possible values are ORGANIZATION_MEMBER, ORGANIZATION_BILLING_ADMIN and ORGANIZATION_OWNER ")
 	})
 
-	s.Run("unhappy path Update - with role MutateOrgTeamRoleWithResponse error", func() {
+	s.Run("unhappy path Update - with role UpdateTeamRolesWithResponse error", func() {
 		role := "ORGANIZATION_OWNER"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("UpdateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamResponseOK, nil).Once()
-		mockClient.On("MutateOrgTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateOrgTeamRoleResponseError, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseRoleError, nil).Once()
 		err := UpdateTeam(team1.Id, "name", "description", role, false, out, mockClient)
 		s.EqualError(err, "failed to update team role")
 	})
 
-	s.Run("unhappy path Update - with role MutateOrgTeamRoleWithResponse network error", func() {
+	s.Run("unhappy path Update - with role UpdateTeamRolesWithResponse network error", func() {
 		role := "ORGANIZATION_OWNER"
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("UpdateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamResponseOK, nil).Once()
-		mockClient.On("MutateOrgTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := UpdateTeam(team1.Id, "name", "description", role, false, out, mockClient)
 		s.EqualError(err, "network error")
 	})
@@ -908,7 +801,7 @@ func (s *Suite) TestUpdate() {
 	s.Run("error path no org teams found", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseEmpty, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseEmpty, nil).Twice()
 		err := UpdateTeam("", "name", "description", "", false, out, mockClient)
 		s.EqualError(err, "no teams found in your organization")
 	})
@@ -953,7 +846,7 @@ func (s *Suite) TestUpdate() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -981,7 +874,7 @@ func (s *Suite) TestCreate() {
 		expectedOutMessage := fmt.Sprintf("Astro Team %s was successfully created\n", team1.Name)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseOK, nil).Once()
+		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseOK, nil).Once()
 		err := CreateTeam(team1.Name, *team1.Description, "ORGANIZATION_MEMBER", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -992,7 +885,7 @@ func (s *Suite) TestCreate() {
 		expectedOutMessage := fmt.Sprintf("Astro Team %s was successfully created\n", teamName)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseOK, nil).Once()
+		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseOK, nil).Once()
 		defer testUtil.MockUserInput(s.T(), teamName)()
 		err := CreateTeam("", *team1.Description, "ORGANIZATION_MEMBER", out, mockClient)
 		s.NoError(err)
@@ -1002,7 +895,7 @@ func (s *Suite) TestCreate() {
 	s.Run("error path when CreateTeamWithResponse return network error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := CreateTeam(team1.Name, *team1.Description, "ORGANIZATION_MEMBER", out, mockClient)
 		s.EqualError(err, "network error")
 	})
@@ -1010,7 +903,7 @@ func (s *Suite) TestCreate() {
 	s.Run("error path when CreateTeamWithResponse returns an error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseError, nil).Once()
+		mockClient.On("CreateTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&CreateTeamResponseError, nil).Once()
 		err := CreateTeam(team1.Name, *team1.Description, "ORGANIZATION_MEMBER", out, mockClient)
 		s.EqualError(err, "failed to update team")
 	})
@@ -1049,7 +942,7 @@ func (s *Suite) TestAddUser() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Twice()
-		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
+		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
 		err := AddUser(team1.Id, user1.Id, false, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -1061,7 +954,7 @@ func (s *Suite) TestAddUser() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Twice()
-		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
+		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
 		defer testUtil.MockUserInput(s.T(), "y")()
 		err := AddUser(team2.Id, user1.Id, false, out, mockClient)
 		s.NoError(err)
@@ -1074,7 +967,7 @@ func (s *Suite) TestAddUser() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Twice()
-		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
+		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
 		err := AddUser(team2.Id, user1.Id, true, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -1085,7 +978,7 @@ func (s *Suite) TestAddUser() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Twice()
-		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
+		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
 		defer testUtil.MockUserInput(s.T(), "n")()
 		err := AddUser(team2.Id, user1.Id, false, out, mockClient)
 		s.NoError(err)
@@ -1095,7 +988,7 @@ func (s *Suite) TestAddUser() {
 	s.Run("error path no org teams found", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseEmpty, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseEmpty, nil).Twice()
 		err := AddUser("", user1.Id, false, out, mockClient)
 		s.EqualError(err, "no teams found in your organization")
 	})
@@ -1105,7 +998,7 @@ func (s *Suite) TestAddUser() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Twice()
-		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := AddUser(team1.Id, user1.Id, false, out, mockClient)
 		s.EqualError(err, "network error")
 	})
@@ -1115,7 +1008,7 @@ func (s *Suite) TestAddUser() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Twice()
-		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseError, nil).Once()
+		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseError, nil).Once()
 		err := AddUser(team1.Id, user1.Id, false, out, mockClient)
 		s.EqualError(err, "failed to update team membership")
 	})
@@ -1135,7 +1028,7 @@ func (s *Suite) TestAddUser() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
 		mockClient.On("GetUserWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetUserWithResponseOK, nil).Twice()
 
 		// mock os.Stdin
@@ -1154,7 +1047,7 @@ func (s *Suite) TestAddUser() {
 		os.Stdin = r
 
 		expectedOut := fmt.Sprintf("Astro User %s was successfully added to team %s \n", user1.Id, team1.Name)
-		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
+		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
 
 		err = AddUser("", user1.Id, false, out, mockClient)
 		s.NoError(err)
@@ -1166,7 +1059,7 @@ func (s *Suite) TestAddUser() {
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListUsersResponseOK, nil).Twice()
 
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -1184,7 +1077,7 @@ func (s *Suite) TestAddUser() {
 		os.Stdin = r
 
 		expectedOut := fmt.Sprintf("Astro User %s was successfully added to team %s \n", user1.Id, team1.Name)
-		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
+		mockClient.On("AddTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&AddTeamMemberResponseOK, nil).Once()
 
 		err = AddUser(team1.Id, "", false, out, mockClient)
 		s.NoError(err)
@@ -1196,7 +1089,7 @@ func (s *Suite) TestAddUser() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseEmpty, nil).Twice()
+		mockClient.On("ListUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListUsersResponseEmpty, nil).Twice()
 
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -1225,8 +1118,8 @@ func (s *Suite) TestRemoveUser() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
+		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
 		err := RemoveUser(team1.Id, user1.Id, false, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -1237,8 +1130,8 @@ func (s *Suite) TestRemoveUser() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
+		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
 		defer testUtil.MockUserInput(s.T(), "y")()
 		err := RemoveUser(team2.Id, user1.Id, false, out, mockClient)
 		s.NoError(err)
@@ -1250,8 +1143,8 @@ func (s *Suite) TestRemoveUser() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
+		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
 		err := RemoveUser(team2.Id, user1.Id, true, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -1261,8 +1154,8 @@ func (s *Suite) TestRemoveUser() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetIDPManagedTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
+		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
 		defer testUtil.MockUserInput(s.T(), "n")()
 		err := RemoveUser(team2.Id, user1.Id, false, out, mockClient)
 		s.NoError(err)
@@ -1272,7 +1165,7 @@ func (s *Suite) TestRemoveUser() {
 	s.Run("error path no org teams found", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseEmpty, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseEmpty, nil).Twice()
 		err := RemoveUser("", user1.Id, false, out, mockClient)
 		s.EqualError(err, "no teams found in your organization")
 	})
@@ -1280,7 +1173,8 @@ func (s *Suite) TestRemoveUser() {
 	s.Run("error path no team members found", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseEmptyMembership, nil).Twice()
+		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseEmptyMembership, nil).Twice()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseEmpty, nil).Twice()
 		err := RemoveUser(team1.Id, user1.Id, false, out, mockClient)
 		s.EqualError(err, "no team members found in team")
 	})
@@ -1289,8 +1183,8 @@ func (s *Suite) TestRemoveUser() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
+		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := RemoveUser(team1.Id, user1.Id, false, out, mockClient)
 		s.EqualError(err, "network error")
 	})
@@ -1299,8 +1193,8 @@ func (s *Suite) TestRemoveUser() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
-		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseError, nil).Once()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
+		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseError, nil).Once()
 		err := RemoveUser(team1.Id, user1.Id, false, out, mockClient)
 		s.EqualError(err, "failed to update team membership")
 	})
@@ -1320,8 +1214,8 @@ func (s *Suite) TestRemoveUser() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
 
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -1339,7 +1233,7 @@ func (s *Suite) TestRemoveUser() {
 		os.Stdin = r
 
 		expectedOut := fmt.Sprintf("Astro User %s was successfully removed from team %s \n", user1.Id, team1.Name)
-		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
+		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
 
 		err = RemoveUser("", user1.Id, false, out, mockClient)
 		s.NoError(err)
@@ -1351,7 +1245,7 @@ func (s *Suite) TestRemoveUser() {
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("ListOrgUsersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrgUsersResponseOK, nil).Twice()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
 
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -1369,7 +1263,7 @@ func (s *Suite) TestRemoveUser() {
 		os.Stdin = r
 
 		expectedOut := fmt.Sprintf("Astro User %s was successfully removed from team %s \n", user1.Id, team1.Name)
-		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
+		mockClient.On("RemoveTeamMemberWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&RemoveTeamMemberResponseOK, nil).Once()
 
 		err = RemoveUser(team1.Id, "", false, out, mockClient)
 		s.NoError(err)
@@ -1383,6 +1277,7 @@ func (s *Suite) TestListTeamUsers() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
 		err := ListTeamUsers(team1.Id, out, mockClient)
 		s.NoError(err)
 	})
@@ -1392,6 +1287,7 @@ func (s *Suite) TestListTeamUsers() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseEmptyMembership, nil).Twice()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseEmpty, nil).Twice()
 		err := ListTeamUsers(team1.Id, out, mockClient)
 		s.NoError(err)
 	})
@@ -1421,7 +1317,8 @@ func (s *Suite) TestListTeamUsers() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamMembersWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamMembersResponseOK, nil).Twice()
 
 		// mock os.Stdin
 		expectedInput := []byte("1")
@@ -1485,7 +1382,7 @@ func (s *Suite) TestGetWorkspaceTeams() {
 	s.Run("happy path get WorkspaceTeams pulls workspace from context", func() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListWorkspaceTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsWorkspaceResponseOK, nil).Twice()
 		_, err := GetWorkspaceTeams(mockClient, "", 10)
 		s.NoError(err)
 	})
@@ -1508,7 +1405,7 @@ func (s *Suite) TestUpdateDeploymentTeamRole() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 		err := UpdateDeploymentTeamRole(team1.Id, "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -1517,7 +1414,7 @@ func (s *Suite) TestUpdateDeploymentTeamRole() {
 	s.Run("error path no deployment teams found", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentTeamsResponseEmpty, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseEmpty, nil).Twice()
 		err := UpdateDeploymentTeamRole("", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.EqualError(err, "no teams found in your deployment")
 	})
@@ -1530,20 +1427,20 @@ func (s *Suite) TestUpdateDeploymentTeamRole() {
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when MutateDeploymentTeamRoleWithResponse return network error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse return network error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := UpdateDeploymentTeamRole(team1.Id, "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when MutateDeploymentTeamRoleWithResponse returns an error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse returns an error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseError, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseError, nil).Once()
 		err := UpdateDeploymentTeamRole(team1.Id, "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.EqualError(err, "failed to update team")
 	})
@@ -1563,7 +1460,7 @@ func (s *Suite) TestUpdateDeploymentTeamRole() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsWorkspaceResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -1577,7 +1474,7 @@ func (s *Suite) TestUpdateDeploymentTeamRole() {
 		os.Stdin = r
 
 		expectedOut := "The deployment team team1-id role was successfully updated to DEPLOYMENT_ADMIN\n"
-		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 
 		err = UpdateDeploymentTeamRole("", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.NoError(err)
@@ -1592,7 +1489,7 @@ func (s *Suite) TestAddDeploymentTeam() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 		err := AddDeploymentTeam(team1.Id, "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -1606,20 +1503,20 @@ func (s *Suite) TestAddDeploymentTeam() {
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when MutateDeploymentTeamRoleWithResponse return network error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse return network error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := AddDeploymentTeam(team1.Id, "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when MutateDeploymentTeamRoleWithResponse returns an error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse returns an error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseError, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseError, nil).Once()
 		err := AddDeploymentTeam(team1.Id, "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.EqualError(err, "failed to update team")
 	})
@@ -1639,7 +1536,7 @@ func (s *Suite) TestAddDeploymentTeam() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListOrganizationTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -1653,7 +1550,7 @@ func (s *Suite) TestAddDeploymentTeam() {
 		os.Stdin = r
 
 		expectedOut := "The team team1-id was successfully added to the deployment with the role DEPLOYMENT_ADMIN\n"
-		mockClient.On("MutateDeploymentTeamRoleWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&MutateDeploymentTeamRoleResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 
 		err = AddDeploymentTeam("", "DEPLOYMENT_ADMIN", deploymentID, out, mockClient)
 		s.NoError(err)
@@ -1668,7 +1565,7 @@ func (s *Suite) TestRemoveDeploymentTeam() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteDeploymentTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentTeamResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 		err := RemoveDeploymentTeam(team1.Id, deploymentID, out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
@@ -1682,20 +1579,20 @@ func (s *Suite) TestRemoveDeploymentTeam() {
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when DeleteDeploymentTeamWithResponse return network error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse return network error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteDeploymentTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errorNetwork).Once()
 		err := RemoveDeploymentTeam(team1.Id, deploymentID, out, mockClient)
 		s.EqualError(err, "network error")
 	})
 
-	s.Run("error path when DeleteDeploymentTeamWithResponse returns an error", func() {
+	s.Run("error path when UpdateTeamRolesWithResponse returns an error", func() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("GetTeamWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetTeamWithResponseOK, nil).Twice()
-		mockClient.On("DeleteDeploymentTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentTeamResponseError, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseError, nil).Once()
 		err := RemoveDeploymentTeam(team1.Id, deploymentID, out, mockClient)
 		s.EqualError(err, "failed to update team")
 	})
@@ -1715,7 +1612,7 @@ func (s *Suite) TestRemoveDeploymentTeam() {
 		out := new(bytes.Buffer)
 
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsWorkspaceResponseOK, nil).Twice()
 		// mock os.Stdin
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -1729,7 +1626,7 @@ func (s *Suite) TestRemoveDeploymentTeam() {
 		os.Stdin = r
 
 		expectedOutMessage := fmt.Sprintf("Astro Team %s was successfully removed from deployment %s\n", team1.Name, deploymentID)
-		mockClient.On("DeleteDeploymentTeamWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&DeleteDeploymentTeamResponseOK, nil).Once()
+		mockClient.On("UpdateTeamRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateTeamRolesResponseOK, nil).Once()
 
 		err = RemoveDeploymentTeam("", deploymentID, out, mockClient)
 		s.NoError(err)
@@ -1741,7 +1638,7 @@ func (s *Suite) TestGetDeploymentTeams() {
 	s.Run("happy path get DeploymentTeams pulls deployment from context", func() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient.On("ListDeploymentTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&ListDeploymentTeamsResponseOK, nil).Twice()
+		mockClient.On("ListTeamsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListTeamsWorkspaceResponseOK, nil).Twice()
 		_, err := GetDeploymentTeams(mockClient, deploymentID, 10)
 		s.NoError(err)
 	})

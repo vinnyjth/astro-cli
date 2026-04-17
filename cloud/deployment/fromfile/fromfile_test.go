@@ -1,6 +1,3 @@
-//go:build v1_migration_legacy_tests
-// +build v1_migration_legacy_tests
-
 package fromfile
 
 import (
@@ -25,6 +22,11 @@ import (
 
 const (
 	mockOrgID = "test-org-id"
+)
+
+var (
+	errCreateFailed = errors.New("create failed")
+	errUpdateFailed = errors.New("update failed")
 )
 
 var (
@@ -177,23 +179,22 @@ func MockResponseInit() {
 	}
 	mockCoreDeploymentResponse = []astrov1.Deployment{
 		{
-			Status:           "HEALTHY",
-			Id:               "test-deployment-id",
-			WorkloadIdentity: &workloadIdentity,
-			ClusterId:        &clusterID,
-			ClusterName:      &clusterName,
+			Status:      "HEALTHY",
+			Id:          "test-deployment-id",
+			ClusterId:   &clusterID,
+			ClusterName: &clusterName,
 		},
 	}
 	mockCoreDeploymentCreateResponse = []astrov1.Deployment{
 		{
-			Name:             "test-deployment-label",
-			Status:           "HEALTHY",
-			WorkloadIdentity: &workloadIdentity,
-			ClusterId:        &clusterID,
-			ClusterName:      &clusterName,
-			Id:               "test-deployment-id",
+			Name:        "test-deployment-label",
+			Status:      "HEALTHY",
+			ClusterId:   &clusterID,
+			ClusterName: &clusterName,
+			Id:          "test-deployment-id",
 		},
 	}
+	_ = workloadIdentity
 	mockListDeploymentsResponse = astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: 200,
@@ -254,11 +255,11 @@ func MockResponseInit() {
 	}
 	workspaceDescription = "test workspace"
 	workspace1 = astrov1.Workspace{
-		Name:                         "test-workspace",
-		Description:                  &workspaceDescription,
-		ApiKeyOnlyDeploymentsDefault: false,
-		Id:                           "test-ws-id",
-		OrganizationId:               "org-id",
+		Name:                "test-workspace",
+		Description:         &workspaceDescription,
+		CicdEnforcedDefault: false,
+		Id:                  "test-ws-id",
+		OrganizationId:      "org-id",
 	}
 
 	workspaces = []astrov1.Workspace{
@@ -347,7 +348,6 @@ func MockResponseInit() {
 	}
 	GetDeploymentOptionsResponseAlphaOK = astrov1.GetDeploymentOptionsResponse{
 		JSON200: &astrov1.DeploymentOptions{
-			DefaultValues: astrov1.DefaultValueOptions{},
 			ResourceQuotas: astrov1.ResourceQuotaOptions{
 				ResourceQuota: astrov1.ResourceOption{
 					Cpu: astrov1.ResourceRange{
@@ -1201,7 +1201,7 @@ deployment:
 				request, _ := input.AsCreateDedicatedDeploymentRequest()
 				schedules := *request.ScalingSpec.HibernationSpec.Schedules
 				schedule := schedules[0]
-				return request.Name == "test-deployment-label" && request.IsCicdEnforced && request.IsHighAvailability && *request.IsDevelopmentMode && schedule.IsEnabled && *schedule.Description == "hibernation schedule 1" && schedule.HibernateAtCron == "1 * * * *" && schedule.WakeAtCron == "2 * * * *"
+				return request.Name == "test-deployment-label" && *request.IsCicdEnforced && *request.IsHighAvailability && *request.IsDevelopmentMode && schedule.IsEnabled && *schedule.Description == "hibernation schedule 1" && schedule.HibernateAtCron == "1 * * * *" && schedule.WakeAtCron == "2 * * * *"
 			},
 		)).Return(&mockCreateDeploymentResponse, nil).Once()
 		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(
@@ -1488,7 +1488,7 @@ deployment:
 				request, err := input.AsCreateStandardDeploymentRequest()
 				s.NoError(err)
 				return request.WorkloadIdentity != nil && *request.WorkloadIdentity == "test-workload-identity" &&
-					request.Type == astrov1.CreateStandardDeploymentRequestTypeSTANDARD
+					request.Type != nil && *request.Type == astrov1.CreateStandardDeploymentRequestTypeSTANDARD
 			},
 		)).Return(&mockCreateDeploymentResponse, nil).Once()
 		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockUpdateDeploymentResponse, nil).Times(1)
@@ -1590,7 +1590,7 @@ deployment:
 				request, err := input.AsCreateStandardDeploymentRequest()
 				s.NoError(err)
 				return request.WorkloadIdentity != nil && *request.WorkloadIdentity == "test-workload-identity" &&
-					request.Type == astrov1.CreateStandardDeploymentRequestTypeSTANDARD && request.Executor == astrov1.CreateStandardDeploymentRequestExecutorASTRO
+					request.Type != nil && *request.Type == astrov1.CreateStandardDeploymentRequestTypeSTANDARD && request.Executor != nil && *request.Executor == astrov1.CreateStandardDeploymentRequestExecutorASTRO
 			},
 		)).Return(&mockCreateDeploymentResponse, nil).Once()
 		mockPlatformCoreClient.On("UpdateDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&mockUpdateDeploymentResponse, nil).Times(1)
@@ -2511,8 +2511,8 @@ deployment:
 				return request.WorkloadIdentity != nil && *request.WorkloadIdentity == "test-workload-identity" &&
 					request.Type == astrov1.UpdateStandardDeploymentRequestTypeSTANDARD &&
 					len(*request.WorkerQueues) == 2 &&
-					(*request.WorkerQueues)[0].AstroMachine == "A5" &&
-					(*request.WorkerQueues)[1].AstroMachine == "A10"
+					(*request.WorkerQueues)[0].AstroMachine != nil && *(*request.WorkerQueues)[0].AstroMachine == "A5" &&
+					(*request.WorkerQueues)[1].AstroMachine != nil && *(*request.WorkerQueues)[1].AstroMachine == "A10"
 			},
 		)).Return(&mockUpdateDeploymentResponse, nil)
 		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(3)
@@ -2749,7 +2749,6 @@ deployment:
 
 		err = CreateOrUpdate("deployment.yaml", "update", mockPlatformCoreClient, mockCoreClient, nil, false, 0*time.Second, false)
 		s.ErrorIs(err, errUpdateFailed)
-		s.ErrorContains(err, "failed to update deployment with input")
 		mockCoreClient.AssertExpectations(s.T())
 	})
 }

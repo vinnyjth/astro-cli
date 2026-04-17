@@ -388,11 +388,15 @@ func getQMap(coreDeploymentPointer *astrov1.Deployment, sourceNodePools []astrov
 func getVariablesMap(sourceDeploymentVars []astrov1.DeploymentEnvironmentVariable) []map[string]interface{} {
 	variablesMap := make([]map[string]interface{}, 0, len(sourceDeploymentVars))
 	for _, variable := range sourceDeploymentVars {
+		updatedAt := ""
+		if !variable.UpdatedAt.IsZero() {
+			updatedAt = variable.UpdatedAt.Format(time.RFC3339)
+		}
 		newVar := map[string]interface{}{
 			"key":        variable.Key,
 			"value":      variable.Value,
 			"is_secret":  variable.IsSecret,
-			"updated_at": variable.UpdatedAt,
+			"updated_at": updatedAt,
 		}
 		variablesMap = append(variablesMap, newVar)
 	}
