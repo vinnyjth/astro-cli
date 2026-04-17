@@ -17,6 +17,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/format/gitignore"
 	"github.com/pkg/browser"
 
+	"github.com/astronomer/astro-cli/astro-client-v1"
 	astrov1alpha1 "github.com/astronomer/astro-cli/astro-client-v1alpha1"
 	"github.com/astronomer/astro-cli/config"
 	"github.com/astronomer/astro-cli/context"
@@ -130,7 +131,7 @@ func selectIDEProject(projects []astrov1alpha1.AstroIdeProject) (astrov1alpha1.A
 }
 
 // createNewProject creates a new project and returns its ID
-func createNewProject(client astrov1alpha1.CoreClient, organizationID, workspaceID string, out io.Writer) (string, error) {
+func createNewProject(client astrov1alpha1.CoreClient, v1Client astrov1.CoreClient, organizationID, workspaceID string, out io.Writer) (string, error) {
 	fmt.Println("Enter project name:")
 	name := input.Text("\n> ")
 
@@ -147,10 +148,25 @@ func createNewProject(client astrov1alpha1.CoreClient, organizationID, workspace
 		return "", err
 	}
 
-	// TODO(v1-migration): the IDE client no longer exposes GetWorkspace; until we
-	// thread the v1 client through IDE paths, print the workspace ID rather than its name.
-	fmt.Fprintf(out, "Successfully created project '%s' in workspace '%s'\n", name, workspaceID)
+	workspaceName, err := getWorkspaceName(v1Client, organizationID, workspaceID)
+	if err != nil {
+		workspaceName = workspaceID
+	}
+	fmt.Fprintf(out, "Successfully created project '%s' in workspace '%s'\n", name, workspaceName)
 	return resp.JSON200.Id, nil
+}
+
+// getWorkspaceName resolves a workspace's display name via the v1 public API.
+// The IDE client (v1alpha1) does not expose workspace reads, so the v1 client is used here.
+func getWorkspaceName(v1Client astrov1.CoreClient, organizationID, workspaceID string) (string, error) {
+	resp, err := v1Client.GetWorkspaceWithResponse(httpContext.Background(), organizationID, workspaceID)
+	if err != nil {
+		return "", err
+	}
+	if err := astrov1.NormalizeAPIError(resp.HTTPResponse, resp.Body); err != nil {
+		return "", err
+	}
+	return resp.JSON200.Name, nil
 }
 
 // createSession creates a new session with the specified permission
@@ -255,13 +271,13 @@ func openProjectInBrowser(client astrov1alpha1.CoreClient, organizationID, works
 }
 
 // resolveProjectID handles project creation or selection when projectID is not provided
-func resolveProjectID(client astrov1alpha1.CoreClient, projectID, organizationID, workspaceID string, force bool, out io.Writer) (string, error) {
+func resolveProjectID(client astrov1alpha1.CoreClient, v1Client astrov1.CoreClient, projectID, organizationID, workspaceID string, force bool, out io.Writer) (string, error) {
 	// Handle project creation or selection
 	if projectID == "" && !force {
 		fmt.Println("Do you want to create a new project? (y/n)")
 		choice := input.Text("\n> ")
 		if choice == "y" || choice == "Y" {
-			return createNewProject(client, organizationID, workspaceID, out)
+			return createNewProject(client, v1Client, organizationID, workspaceID, out)
 		}
 	}
 
@@ -310,11 +326,11 @@ func handleProjectLock(client astrov1alpha1.CoreClient, sessionResp *astrov1alph
 }
 
 // ExportProject exports a project from CLI to Astro IDE
-func ExportProject(client astrov1alpha1.CoreClient, projectID, organizationID, workspaceID, domain string, force bool, out io.Writer) error {
+func ExportProject(client astrov1alpha1.CoreClient, v1Client astrov1.CoreClient, projectID, organizationID, workspaceID, domain string, force bool, out io.Writer) error {
 	var err error
 
 	// Resolve project ID (create or select)
-	projectID, err = resolveProjectID(client, projectID, organizationID, workspaceID, force, out)
+	projectID, err = resolveProjectID(client, v1Client, projectID, organizationID, workspaceID, force, out)
 	if err != nil {
 		return err
 	}
