@@ -140,7 +140,7 @@ func exportProject(cmd *cobra.Command, out io.Writer) error {
 	}
 
 	cmd.SilenceUsage = true
-	return ide.ExportProject(astroV1Alpha1Client, astroCoreClient, ideProjectID, orgID, wsID, ctx.Domain, force, out)
+	return ide.ExportProject(astroV1Alpha1Client, astroV1Client, ideProjectID, orgID, wsID, ctx.Domain, force, out)
 }
 
 func validateWorkspaceAndOrgID(ctx *config.Context) (orgID, wsID string, err error) {

@@ -53,7 +53,7 @@ const (
 // CreateOrUpdate takes a file and creates a deployment with the confiuration specified in the file.
 // inputFile can be in yaml or json format
 // It returns an error if any required information is missing or incorrectly specified.
-func CreateOrUpdate(inputFile, action string, astroPlatformCore astrov1.CoreClient, coreClient astrov1.CoreClient, out io.Writer, waitForStatus bool, waitTime time.Duration, force bool) error { //nolint
+func CreateOrUpdate(inputFile, action string, astroV1Client astrov1.CoreClient, out io.Writer, waitForStatus bool, waitTime time.Duration, force bool) error { //nolint
 	var (
 		err                                           error
 		errHelp, clusterID, workspaceID, outputFormat string
@@ -95,16 +95,16 @@ func CreateOrUpdate(inputFile, action string, astroPlatformCore astrov1.CoreClie
 	deploymentType := transformDeploymentType(formattedDeployment.Deployment.Configuration.DeploymentType)
 	if !deployment.IsDeploymentStandard(deploymentType) {
 		// map cluster name to id and collect node pools for cluster
-		clusterID, nodePools, err = getClusterInfoFromName(formattedDeployment.Deployment.Configuration.ClusterName, c.Organization, astroPlatformCore)
+		clusterID, nodePools, err = getClusterInfoFromName(formattedDeployment.Deployment.Configuration.ClusterName, c.Organization, astroV1Client)
 		if err != nil {
 			return err
 		}
 	}
-	workspaceID, err = getWorkspaceIDFromName(formattedDeployment.Deployment.Configuration.WorkspaceName, coreClient)
+	workspaceID, err = getWorkspaceIDFromName(formattedDeployment.Deployment.Configuration.WorkspaceName, astroV1Client)
 	if err != nil {
 		return err
 	}
-	existingDeployments, err = deployment.CoreGetDeployments(workspaceID, c.Organization, astroPlatformCore)
+	existingDeployments, err = deployment.CoreGetDeployments(workspaceID, c.Organization, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -128,7 +128,7 @@ func CreateOrUpdate(inputFile, action string, astroPlatformCore astrov1.CoreClie
 		}
 		// this deployment does not exist so create it
 		// transform formattedDeployment to DeploymentCreateInput
-		err = createOrUpdateDeployment(&formattedDeployment, clusterID, workspaceID, createAction, &astrov1.Deployment{}, nodePools, dagDeploy, envVars, coreClient, astroPlatformCore, waitForStatus, waitTime, force)
+		err = createOrUpdateDeployment(&formattedDeployment, clusterID, workspaceID, createAction, &astrov1.Deployment{}, nodePools, dagDeploy, envVars, astroV1Client, waitForStatus, waitTime, force)
 		if err != nil {
 			return err
 		}
@@ -139,7 +139,7 @@ func CreateOrUpdate(inputFile, action string, astroPlatformCore astrov1.CoreClie
 		}
 	}
 	// get new existing deployments list
-	existingDeployments, err = deployment.CoreGetDeployments(workspaceID, c.Organization, astroPlatformCore)
+	existingDeployments, err = deployment.CoreGetDeployments(workspaceID, c.Organization, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -152,7 +152,7 @@ func CreateOrUpdate(inputFile, action string, astroPlatformCore astrov1.CoreClie
 				errNotFound, errHelp)
 		}
 		// this deployment exists so update it
-		existingDeployment, err = deploymentFromName(existingDeployments, formattedDeployment.Deployment.Configuration.Name, astroPlatformCore)
+		existingDeployment, err = deploymentFromName(existingDeployments, formattedDeployment.Deployment.Configuration.Name, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -172,20 +172,20 @@ func CreateOrUpdate(inputFile, action string, astroPlatformCore astrov1.CoreClie
 			return fmt.Errorf("%w \n failed to %s alert emails", err, action)
 		}
 		// transform formattedDeployment to DeploymentUpdateInput
-		err = createOrUpdateDeployment(&formattedDeployment, clusterID, workspaceID, updateAction, &existingDeployment, nodePools, dagDeploy, envVars, coreClient, astroPlatformCore, waitForStatus, waitTime, force)
+		err = createOrUpdateDeployment(&formattedDeployment, clusterID, workspaceID, updateAction, &existingDeployment, nodePools, dagDeploy, envVars, astroV1Client, waitForStatus, waitTime, force)
 		if err != nil {
 			return err
 		}
 	}
 	// Get deployment created or updated
-	existingDeployment, err = deploymentFromName(existingDeployments, formattedDeployment.Deployment.Configuration.Name, astroPlatformCore)
+	existingDeployment, err = deploymentFromName(existingDeployments, formattedDeployment.Deployment.Configuration.Name, astroV1Client)
 	if err != nil {
 		return err
 	}
 	if jsonOutput {
 		outputFormat = jsonFormat
 	}
-	return inspect.Inspect(workspaceID, "", existingDeployment.Id, outputFormat, astroPlatformCore, coreClient, out, "", false, true)
+	return inspect.Inspect(workspaceID, "", existingDeployment.Id, outputFormat, astroV1Client, out, "", false, true)
 }
 
 // createOrUpdateDeployment transforms an inspect.FormattedDeployment into astroplateformcore CreateDeploymentInput or
@@ -197,7 +197,7 @@ func CreateOrUpdate(inputFile, action string, astroPlatformCore astrov1.CoreClie
 // It returns an error if node pool id could not be found for the worker type.
 //
 //nolint:dupl
-func createOrUpdateDeployment(deploymentFromFile *inspect.FormattedDeployment, clusterID, workspaceID, action string, existingDeployment *astrov1.Deployment, nodePools []astrov1.NodePool, dagDeploy bool, envVars []astrov1.DeploymentEnvironmentVariableRequest, coreClient astrov1.CoreClient, astroPlatformCore astrov1.CoreClient, waitForStatus bool, waitTime time.Duration, force bool) error { //nolint
+func createOrUpdateDeployment(deploymentFromFile *inspect.FormattedDeployment, clusterID, workspaceID, action string, existingDeployment *astrov1.Deployment, nodePools []astrov1.NodePool, dagDeploy bool, envVars []astrov1.DeploymentEnvironmentVariableRequest, astroV1Client astrov1.CoreClient, waitForStatus bool, waitTime time.Duration, force bool) error { //nolint
 	var (
 		defaultOptions          astrov1.WorkerQueueOptions
 		configOptions           astrov1.DeploymentOptions
@@ -220,7 +220,7 @@ func createOrUpdateDeployment(deploymentFromFile *inspect.FormattedDeployment, c
 			return err
 		}
 		// get defaults for min-count, max-count and concurrency from API
-		deploymentOptions, err := deployment.GetPlatformDeploymentOptions("", astrov1.GetDeploymentOptionsParams{}, astroPlatformCore)
+		deploymentOptions, err := deployment.GetPlatformDeploymentOptions("", astrov1.GetDeploymentOptionsParams{}, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -297,7 +297,7 @@ func createOrUpdateDeployment(deploymentFromFile *inspect.FormattedDeployment, c
 				CloudProvider:  &coreCloudProvider,
 			}
 
-			configOption, err := deployment.GetDeploymentOptions("", deploymentOptionsParams, coreClient)
+			configOption, err := deployment.GetDeploymentOptions("", deploymentOptionsParams, astroV1Client)
 			if err != nil {
 				return err
 			}
@@ -489,7 +489,7 @@ func createOrUpdateDeployment(deploymentFromFile *inspect.FormattedDeployment, c
 			}
 		}
 
-		deploymentResponse, err := deployment.CoreCreateDeployment("", createDeploymentRequest, astroPlatformCore)
+		deploymentResponse, err := deployment.CoreCreateDeployment("", createDeploymentRequest, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -501,7 +501,7 @@ func createOrUpdateDeployment(deploymentFromFile *inspect.FormattedDeployment, c
 				deployment.SleepTime,
 				deployment.TickNum,
 				int(waitTime.Seconds()),
-				astroPlatformCore,
+				astroV1Client,
 			)
 			if err != nil {
 				return err
@@ -710,7 +710,7 @@ func createOrUpdateDeployment(deploymentFromFile *inspect.FormattedDeployment, c
 				}
 			}
 		}
-		_, err := deployment.CoreUpdateDeployment("", existingDeployment.Id, updateDeploymentRequest, astroPlatformCore)
+		_, err := deployment.CoreUpdateDeployment("", existingDeployment.Id, updateDeploymentRequest, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -797,7 +797,7 @@ func deploymentExists(existingDeployments []astrov1.Deployment, deploymentNameTo
 
 // deploymentFromName takes existingDeployments and deploymentName as its arguments.
 // It returns the existing deployment that matches deploymentName.
-func deploymentFromName(existingDeployments []astrov1.Deployment, deploymentName string, platformCoreClient astrov1.CoreClient) (astrov1.Deployment, error) {
+func deploymentFromName(existingDeployments []astrov1.Deployment, deploymentName string, astroV1Client astrov1.CoreClient) (astrov1.Deployment, error) {
 	var existingDeployment astrov1.Deployment
 	var j int
 
@@ -816,7 +816,7 @@ func deploymentFromName(existingDeployments []astrov1.Deployment, deploymentName
 		return astrov1.Deployment{}, nil
 	}
 
-	existingDeployment, err := deployment.CoreGetDeployment("", existingDeployment.Id, platformCoreClient)
+	existingDeployment, err := deployment.CoreGetDeployment("", existingDeployment.Id, astroV1Client)
 	if err != nil {
 		return astrov1.Deployment{}, err
 	}
@@ -826,14 +826,14 @@ func deploymentFromName(existingDeployments []astrov1.Deployment, deploymentName
 // getClusterInfoFromName takes clusterName and org as its arguments.
 // It returns the clusterID and list of nodepools if the cluster is found in the organization.
 // It returns an errClusterNotFound if the cluster does not exist in the organization.
-func getClusterInfoFromName(clusterName, organizationID string, platformCoreClient astrov1.CoreClient) (string, []astrov1.NodePool, error) {
+func getClusterInfoFromName(clusterName, organizationID string, astroV1Client astrov1.CoreClient) (string, []astrov1.NodePool, error) {
 	var (
 		existingClusters []astrov1.Cluster
 		err              error
 		nodePools        []astrov1.NodePool
 	)
 
-	existingClusters, err = organization.ListClusters(organizationID, platformCoreClient)
+	existingClusters, err = organization.ListClusters(organizationID, astroV1Client)
 	if err != nil {
 		return "", nil, err
 	}

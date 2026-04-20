@@ -24,11 +24,11 @@ var (
 
 const maskedSecret = "****"
 
-func VariableList(deploymentID, variableKey, ws, envFile, deploymentName string, useEnvFile bool, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+func VariableList(deploymentID, variableKey, ws, envFile, deploymentName string, useEnvFile bool, astroV1Client astrov1.CoreClient, out io.Writer) error {
 	environmentVariablesObjects := []astrov1.DeploymentEnvironmentVariable{}
 
 	// get deployment
-	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, false, nil, platformCoreClient, nil)
+	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, false, nil, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -84,14 +84,13 @@ func VariableModify(
 	deploymentID, variableKey, variableValue, ws, envFile, deploymentName string,
 	variableList []string,
 	useEnvFile, makeSecret, updateVars bool,
-	coreClient astrov1.CoreClient,
-	platformCoreClient astrov1.CoreClient,
+	astroV1Client astrov1.CoreClient,
 	out io.Writer,
 ) error {
 	environmentVariablesObjects := []astrov1.DeploymentEnvironmentVariable{}
 
 	// get deployment
-	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, false, nil, platformCoreClient, coreClient)
+	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, false, nil, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -138,11 +137,11 @@ func VariableModify(
 	}
 
 	// update deployment
-	err = Update(currentDeployment.Id, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", 0, 0, []astrov1.WorkerQueueRequest{}, []astrov1.HybridWorkerQueueRequest{}, newEnvironmentVariables, nil, nil, nil, false, coreClient, platformCoreClient)
+	err = Update(currentDeployment.Id, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", 0, 0, []astrov1.WorkerQueueRequest{}, []astrov1.HybridWorkerQueueRequest{}, newEnvironmentVariables, nil, nil, nil, false, astroV1Client)
 	if err != nil {
 		return err
 	}
-	deployment, err := CoreGetDeployment("", currentDeployment.Id, platformCoreClient)
+	deployment, err := CoreGetDeployment("", currentDeployment.Id, astroV1Client)
 	if err != nil {
 		return err
 	}

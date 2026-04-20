@@ -57,15 +57,15 @@ func TestOrganizationList(t *testing.T) {
 		},
 	}
 
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOrgsResponse, nil).Once()
-	platformCoreClient = mockPlatformCoreClient
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOrgsResponse, nil).Once()
+	astroV1Client = mockV1Client
 
 	cmdArgs := []string{"list"}
 	resp, err := execOrganizationCmd(cmdArgs...)
 	assert.NoError(t, err)
 	assert.Contains(t, resp, "test-org")
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestOrganizationListJSON(t *testing.T) {
@@ -83,9 +83,9 @@ func TestOrganizationListJSON(t *testing.T) {
 		},
 	}
 
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOrgsResponse, nil).Once()
-	platformCoreClient = mockPlatformCoreClient
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOrgsResponse, nil).Once()
+	astroV1Client = mockV1Client
 
 	cmdArgs := []string{"list", "--json"}
 	resp, err := execOrganizationCmd(cmdArgs...)
@@ -96,7 +96,7 @@ func TestOrganizationListJSON(t *testing.T) {
 	assert.Len(t, result.Organizations, 1)
 	assert.Equal(t, "test-org", result.Organizations[0].Name)
 	assert.Equal(t, "test-org-id", result.Organizations[0].ID)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestOrganizationSwitch(t *testing.T) {
@@ -104,7 +104,7 @@ func TestOrganizationSwitch(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 		origOrgSwitch := orgSwitch
-		orgSwitch = func(orgName string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		orgSwitch = func(orgName string, astroV1Client astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return nil
 		}
 		defer func() { orgSwitch = origOrgSwitch }()
@@ -132,7 +132,7 @@ func TestOrganizationSwitch(t *testing.T) {
 		expectedErr := fmt.Errorf("org switch failed")
 
 		origOrgSwitch := orgSwitch
-		orgSwitch = func(orgName string, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+		orgSwitch = func(orgName string, astroV1Client astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 			return expectedErr
 		}
 		defer func() { orgSwitch = origOrgSwitch }()
@@ -154,7 +154,7 @@ func TestOrganizationSwitch(t *testing.T) {
 func TestOrganizationExportAuditLogs(t *testing.T) {
 	// turn on audit logs
 	config.CFG.AuditLogs.SetHomeString("true")
-	orgExportAuditLogs = func(coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, orgName, filePath string, earliest int) error {
+	orgExportAuditLogs = func(astroV1Client astrov1.CoreClient, orgName, filePath string, earliest int) error {
 		return nil
 	}
 

@@ -20,7 +20,7 @@ import (
 )
 
 var (
-	mockPlatformCoreClient     = new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client               = new(astrov1_mocks.ClientWithResponsesInterface)
 	executorKubernetes         = astrov1.DeploymentExecutorKUBERNETES
 	executorAstro              = astrov1.DeploymentExecutorASTRO
 	errGetDeployment           = errors.New("test get deployment error")
@@ -276,144 +276,144 @@ func restoreYAMLMarshal(replace func(v interface{}) ([]byte, error)) {
 
 func TestInspect(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client = new(astrov1_mocks.ClientWithResponsesInterface)
 	workspaceID := "test-ws-id"
 	deploymentName := "test-deployment-label"
 	deploymentResponse := sourceDeployment
 	t.Run("prints a deployment in yaml format to stdout", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "", false, false)
 		assert.NoError(t, err)
 		assert.Contains(t, out.String(), deploymentResponse.Namespace)
 		assert.Contains(t, out.String(), deploymentName)
 		assert.Contains(t, out.String(), deploymentResponse.RuntimeVersion)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("prints a deployment template in yaml format to stdout", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "", true, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "", true, false)
 		assert.NoError(t, err)
 		assert.Contains(t, out.String(), deploymentResponse.RuntimeVersion)
 		assert.NotContains(t, out.String(), deploymentResponse.Namespace)
 		assert.NotContains(t, out.String(), deploymentName)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("prints a deployment in json format to stdout", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "json", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "json", mockV1Client, out, "", false, false)
 		assert.NoError(t, err)
 		assert.Contains(t, out.String(), deploymentResponse.Namespace)
 		assert.Contains(t, out.String(), deploymentName)
 		assert.Contains(t, out.String(), deploymentResponse.RuntimeVersion)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("prints a deployment template in json format to stdout", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "json", mockPlatformCoreClient, mockCoreClient, out, "", true, false)
+		err := Inspect(workspaceID, "", deploymentID, "json", mockV1Client, out, "", true, false)
 		assert.NoError(t, err)
 		assert.Contains(t, out.String(), deploymentResponse.RuntimeVersion)
 		assert.NotContains(t, out.String(), deploymentResponse.Namespace)
 		assert.NotContains(t, out.String(), deploymentName)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("prints a deployment's specific field to stdout", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "configuration.cluster_name", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "configuration.cluster_name", false, false)
 		assert.NoError(t, err)
 		assert.Contains(t, out.String(), *deploymentResponse.ClusterName)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("prompts for a deployment to inspect if no deployment name or id was provided", func(t *testing.T) {
 		out := new(bytes.Buffer)
 		defer testUtil.MockUserInput(t, "1")() // selecting test-deployment-id
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", "", "yaml", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		err := Inspect(workspaceID, "", "", "yaml", mockV1Client, out, "", false, false)
 		assert.NoError(t, err)
 		assert.Contains(t, out.String(), deploymentName)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("returns an error if core deployment fails", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, errGetDeployment).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, errGetDeployment).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "", false, false)
 		assert.ErrorIs(t, err, errGetDeployment)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("returns an error if listing deployment fails", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, errGetDeployment).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, errGetDeployment).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "", false, false)
 		assert.ErrorIs(t, err, errGetDeployment)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("returns an error if requested field is not found in deployment", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "no-exist-information", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "no-exist-information", false, false)
 		assert.ErrorIs(t, err, errKeyNotFound)
 		assert.Equal(t, "", out.String())
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("returns an error if formatting deployment fails", func(t *testing.T) {
 		out := new(bytes.Buffer)
 		originalMarshal := yamlMarshal
 		yamlMarshal = errReturningYAMLMarshal
 		defer restoreYAMLMarshal(originalMarshal)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "", false, false)
 		assert.ErrorIs(t, err, errMarshal)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("returns an error if getting context fails", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.ErrorReturningContext)
 		out := new(bytes.Buffer)
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "", false, false)
 		assert.ErrorContains(t, err, "no context set, have you authenticated to Astro or Astro Private Cloud? Run astro login and try again")
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("Display Cluster Region and hide Release Name if an org is hosted", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
@@ -422,58 +422,58 @@ func TestInspect(t *testing.T) {
 		ctx.SetContextKey("organization_product", "HOSTED")
 		out := new(bytes.Buffer)
 		sourceDeployment.Type = &standardType
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err = Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		err = Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "", false, false)
 		assert.NoError(t, err)
 		assert.Contains(t, out.String(), "N/A")
 		assert.Contains(t, out.String(), deploymentName)
 		assert.Contains(t, out.String(), sourceDeployment.RuntimeVersion)
 		assert.Contains(t, out.String(), "us-central1")
 		assert.Contains(t, out.String(), "a5")
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("when no deployments in workspace", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&emptyListDeploymentsResponse, nil).Once()
-		err := Inspect(workspaceID, "", "", "yaml", mockPlatformCoreClient, mockCoreClient, out, "", false, false)
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&emptyListDeploymentsResponse, nil).Once()
+		err := Inspect(workspaceID, "", "", "yaml", mockV1Client, out, "", false, false)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("returns an error when trying to fetch the workload identity field with flag set to false", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "configuration.workload_identity", false, false)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "configuration.workload_identity", false, false)
 		assert.ErrorIs(t, err, errKeyNotFound)
 		assert.Equal(t, out.String(), "")
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("returns actual workload identity when the flag is set to true", func(t *testing.T) {
 		out := new(bytes.Buffer)
-		mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		err := Inspect(workspaceID, "", deploymentID, "yaml", mockPlatformCoreClient, mockCoreClient, out, "configuration.workload_identity", false, true)
+		err := Inspect(workspaceID, "", deploymentID, "yaml", mockV1Client, out, "configuration.workload_identity", false, true)
 		assert.NoError(t, err)
 		assert.Contains(t, out.String(), workloadIdentity)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 }
 
 func TestGetDeploymentInspectInfo(t *testing.T) {
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client = new(astrov1_mocks.ClientWithResponsesInterface)
 	description = ""
 	cloudProvider := astrov1.DeploymentCloudProviderGCP
 	sourceDeployment.Description = &description
@@ -491,7 +491,7 @@ func TestGetDeploymentInspectInfo(t *testing.T) {
 		assert.NoError(t, err)
 		err = decodeToStruct(rawDeploymentInfo, &actualDeploymentMeta)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("returns deployment metadata for the requested local deployment", func(t *testing.T) {
 		var actualDeploymentMeta deploymentMetadata
@@ -500,7 +500,7 @@ func TestGetDeploymentInspectInfo(t *testing.T) {
 		assert.NoError(t, err)
 		err = decodeToStruct(rawDeploymentInfo, &actualDeploymentMeta)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("returns error if getting context fails", func(t *testing.T) {
 		var actualDeploymentMeta deploymentMetadata
@@ -512,7 +512,7 @@ func TestGetDeploymentInspectInfo(t *testing.T) {
 		err = decodeToStruct(rawDeploymentInfo, &actualDeploymentMeta)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedDeploymentMetadata, actualDeploymentMeta)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 }
 
@@ -539,7 +539,7 @@ func TestGetDeploymentConfig(t *testing.T) {
 			CloudProvider:     string(*sourceDeployment.CloudProvider),
 			IsDevelopmentMode: *sourceDeployment.IsDevelopmentMode,
 		}
-		rawDeploymentConfig, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+		rawDeploymentConfig, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 		assert.NoError(t, err)
 		err = decodeToStruct(rawDeploymentConfig, &actualDeploymentConfig)
 		assert.NoError(t, err)
@@ -576,7 +576,7 @@ func TestGetDeploymentConfig(t *testing.T) {
 			ResourceQuotaMemory:  *sourceDeployment.ResourceQuotaMemory,
 			IsDevelopmentMode:    *sourceDeployment.IsDevelopmentMode,
 		}
-		rawDeploymentConfig, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+		rawDeploymentConfig, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 		assert.NoError(t, err)
 		err = decodeToStruct(rawDeploymentConfig, &actualDeploymentConfig)
 		assert.NoError(t, err)
@@ -606,7 +606,7 @@ func TestGetDeploymentConfig(t *testing.T) {
 				TaskLogURLPattern:      sourceDeploymentDedicated.RemoteExecution.TaskLogUrlPattern,
 			},
 		}
-		rawDeploymentConfig, err := getDeploymentConfig(&sourceDeploymentDedicated, mockPlatformCoreClient, false)
+		rawDeploymentConfig, err := getDeploymentConfig(&sourceDeploymentDedicated, mockV1Client, false)
 		assert.NoError(t, err)
 		err = decodeToStruct(rawDeploymentConfig, &actualDeploymentConfig)
 		assert.NoError(t, err)
@@ -621,8 +621,8 @@ func TestGetPrintableDeployment(t *testing.T) {
 	sourceDeployment.TaskPodNodePoolId = &taskPodNodePoolID
 	t.Run("returns a deployment map", func(t *testing.T) {
 		info, _ := getDeploymentInfo(sourceDeployment)
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
-		config, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		config, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment, nodePools)
 		expectedDeployment := map[string]interface{}{
@@ -718,7 +718,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 
 	t.Run("returns a yaml formatted printable deployment", func(t *testing.T) {
 		info, _ := getDeploymentInfo(sourceDeployment)
-		config, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+		config, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment, nodePools)
 
@@ -813,7 +813,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 		sourceDeployment2.Region = &empty
 
 		info, _ := getDeploymentInfo(sourceDeployment2)
-		config, err := getDeploymentConfig(&sourceDeployment2, mockPlatformCoreClient, false)
+		config, err := getDeploymentConfig(&sourceDeployment2, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment2, nodePools)
 
@@ -902,7 +902,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 		sourceDeployment2.ScalingSpec.HibernationSpec.Override.OverrideUntil = &overrideUntil
 
 		info, _ := getDeploymentInfo(sourceDeployment2)
-		config, err := getDeploymentConfig(&sourceDeployment2, mockPlatformCoreClient, false)
+		config, err := getDeploymentConfig(&sourceDeployment2, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment2, nodePools)
 
@@ -1000,7 +1000,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 		sourceDeployment2.Region = &empty
 
 		info, _ := getDeploymentInfo(sourceDeployment2)
-		config, err := getDeploymentConfig(&sourceDeployment2, mockPlatformCoreClient, false)
+		config, err := getDeploymentConfig(&sourceDeployment2, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment2, nodePools)
 		printableDeployment := map[string]interface{}{
@@ -1108,7 +1108,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 		sourceDeployment.Region = &empty
 
 		info, _ := getDeploymentInfo(sourceDeployment)
-		config, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+		config, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment, nodePools)
 		printableDeployment := map[string]interface{}{
@@ -1178,7 +1178,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 		decodeToStruct = errorReturningDecode
 		defer restoreDecode(originalDecode)
 		info, _ := getDeploymentInfo(sourceDeployment)
-		config, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+		config, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment, nodePools)
 		expectedPrintableDeployment = []byte{}
@@ -1191,7 +1191,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 		yamlMarshal = errReturningYAMLMarshal
 		defer restoreYAMLMarshal(originalMarshal)
 		info, _ := getDeploymentInfo(sourceDeployment)
-		config, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+		config, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment, nodePools)
 		expectedPrintableDeployment = []byte{}
@@ -1204,7 +1204,7 @@ func TestFormatPrintableDeployment(t *testing.T) {
 		jsonMarshal = errReturningJSONMarshal
 		defer restoreJSONMarshal(originalMarshal)
 		info, _ := getDeploymentInfo(sourceDeployment)
-		config, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+		config, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 		assert.NoError(t, err)
 		additional := getAdditionalNullableFields(&sourceDeployment, nodePools)
 		expectedPrintableDeployment = []byte{}
@@ -1218,7 +1218,7 @@ func TestGetSpecificField(t *testing.T) {
 	sourceDeployment.Status = "UNHEALTHY"
 	testUtil.InitTestConfig(testUtil.CloudPlatform)
 	info, _ := getDeploymentInfo(sourceDeployment)
-	config, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+	config, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 	assert.NoError(t, err)
 	additional := getAdditionalNullableFields(&sourceDeployment, nodePools)
 	printableDeployment := map[string]interface{}{
@@ -1334,7 +1334,7 @@ func TestGetTemplate(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.CloudPlatform)
 
 	info, _ := getDeploymentInfo(sourceDeployment)
-	config, err := getDeploymentConfig(&sourceDeployment, mockPlatformCoreClient, false)
+	config, err := getDeploymentConfig(&sourceDeployment, mockV1Client, false)
 	assert.NoError(t, err)
 	additional := getAdditionalNullableFields(&sourceDeployment, nodePools)
 
@@ -1440,21 +1440,21 @@ func TestReturnSpecifiedValue(t *testing.T) {
 	deploymentName := "test-deployment-label"
 
 	t.Run("run function successfully", func(t *testing.T) {
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockGetClusterResponse, nil).Once()
 
-		value, err := ReturnSpecifiedValue(&sourceDeployment, "configuration.name", mockPlatformCoreClient)
+		value, err := ReturnSpecifiedValue(&sourceDeployment, "configuration.name", mockV1Client)
 		assert.NoError(t, err)
 		assert.Contains(t, value, deploymentName)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("get deployment error", func(t *testing.T) {
 		// Mock an error when trying to get cluster information
 		clusterErr := errors.New("test cluster error")
-		mockPlatformCoreClient.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, clusterErr).Once()
+		mockV1Client.On("GetClusterWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, clusterErr).Once()
 
-		_, err := ReturnSpecifiedValue(&sourceDeployment, "configuration.name", mockPlatformCoreClient)
+		_, err := ReturnSpecifiedValue(&sourceDeployment, "configuration.name", mockV1Client)
 		assert.Error(t, err)
 		assert.ErrorContains(t, err, "test cluster error")
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 }

@@ -473,10 +473,10 @@ func resolveDeploymentAirflowURL(opts *AirflowOptions) (baseURL, authToken strin
 	}
 
 	// Create platform client
-	platformCoreClient := astrov1.NewV1Client(httputil.NewHTTPClient())
+	astroV1Client := astrov1.NewV1Client(httputil.NewHTTPClient())
 
 	// Fetch deployment
-	dep, err := deployment.CoreGetDeployment(orgID, opts.DeploymentID, platformCoreClient)
+	dep, err := deployment.CoreGetDeployment(orgID, opts.DeploymentID, astroV1Client)
 	if err != nil {
 		return "", "", fmt.Errorf("fetching deployment: %w", err)
 	}

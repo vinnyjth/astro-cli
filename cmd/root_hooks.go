@@ -25,7 +25,7 @@ func SetupLogging(_ *cobra.Command, _ []string) error {
 
 // CreateRootPersistentPreRunE takes clients as arguments and returns a cobra
 // pre-run hook that sets up the context and checks for the latest version.
-func CreateRootPersistentPreRunE(astroCoreClient, platformCoreClient astrov1.CoreClient) func(cmd *cobra.Command, args []string) error {
+func CreateRootPersistentPreRunE(astroV1Client astrov1.CoreClient) func(cmd *cobra.Command, args []string) error {
 	return func(cmd *cobra.Command, args []string) error {
 		// Check for latest version
 		if config.CFG.UpgradeMessage.GetBool() {
@@ -39,7 +39,7 @@ func CreateRootPersistentPreRunE(astroCoreClient, platformCoreClient astrov1.Cor
 			}
 		}
 		if context.IsCloudContext() {
-			err := cloudCmd.Setup(cmd, platformCoreClient, astroCoreClient)
+			err := cloudCmd.Setup(cmd, astroV1Client)
 			if err != nil {
 				if strings.Contains(err.Error(), "token is invalid or malformed") {
 					return errors.New("API Token is invalid or malformed") //nolint

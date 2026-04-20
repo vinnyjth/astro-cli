@@ -19,15 +19,15 @@ import (
 )
 
 type DeployBundleInput struct {
-	BundlePath         string
-	MountPath          string
-	DeploymentID       string
-	BundleType         string
-	Description        string
-	Wait               bool
-	WaitTime           time.Duration
-	PlatformCoreClient astrov1.CoreClient
-	CoreClient         astrov1.CoreClient
+	BundlePath    string
+	MountPath     string
+	DeploymentID  string
+	BundleType    string
+	Description   string
+	Wait          bool
+	WaitTime      time.Duration
+	AstroV1Client astrov1.CoreClient
+	CoreClient    astrov1.CoreClient
 }
 
 func DeployBundle(input *DeployBundleInput) error {
@@ -37,7 +37,7 @@ func DeployBundle(input *DeployBundleInput) error {
 	}
 
 	// get the current deployment so we can check the deploy is valid
-	currentDeployment, err := deployment.CoreGetDeployment(c.Organization, input.DeploymentID, input.PlatformCoreClient)
+	currentDeployment, err := deployment.CoreGetDeployment(c.Organization, input.DeploymentID, input.AstroV1Client)
 	if err != nil {
 		return err
 	}
@@ -90,7 +90,7 @@ func DeployBundle(input *DeployBundleInput) error {
 
 	// if requested, wait for the deploy to finish by polling the deployment until it is healthy
 	if input.Wait {
-		err = deployment.HealthPoll(currentDeployment.Id, currentDeployment.WorkspaceId, dagOnlyDeploySleepTime, tickNum, int(input.WaitTime.Seconds()), input.PlatformCoreClient)
+		err = deployment.HealthPoll(currentDeployment.Id, currentDeployment.WorkspaceId, dagOnlyDeploySleepTime, tickNum, int(input.WaitTime.Seconds()), input.AstroV1Client)
 		if err != nil {
 			return err
 		}
@@ -100,15 +100,15 @@ func DeployBundle(input *DeployBundleInput) error {
 }
 
 type DeleteBundleInput struct {
-	MountPath          string
-	DeploymentID       string
-	WorkspaceID        string
-	BundleType         string
-	Description        string
-	Wait               bool
-	WaitTime           time.Duration
-	CoreClient         astrov1.CoreClient
-	PlatformCoreClient astrov1.CoreClient
+	MountPath     string
+	DeploymentID  string
+	WorkspaceID   string
+	BundleType    string
+	Description   string
+	Wait          bool
+	WaitTime      time.Duration
+	CoreClient    astrov1.CoreClient
+	AstroV1Client astrov1.CoreClient
 }
 
 func DeleteBundle(input *DeleteBundleInput) error {
@@ -138,7 +138,7 @@ func DeleteBundle(input *DeleteBundleInput) error {
 
 	// if requested, wait for the deploy to finish by polling the deployment until it is healthy
 	if input.Wait {
-		err = deployment.HealthPoll(input.DeploymentID, input.WorkspaceID, dagOnlyDeploySleepTime, tickNum, int(input.WaitTime.Seconds()), input.PlatformCoreClient)
+		err = deployment.HealthPoll(input.DeploymentID, input.WorkspaceID, dagOnlyDeploySleepTime, tickNum, int(input.WaitTime.Seconds()), input.AstroV1Client)
 		if err != nil {
 			return err
 		}
@@ -244,7 +244,7 @@ func UploadBundle(tarDirPath, bundlePath, uploadURL string, prependBaseDir bool,
 	return versionID, nil
 }
 
-func createBundleDeploy(organizationID string, input *DeployBundleInput, deployGit *deployGitMetadata, coreClient astrov1.CoreClient) (*astrov1.Deploy, error) {
+func createBundleDeploy(organizationID string, input *DeployBundleInput, deployGit *deployGitMetadata, astroV1Client astrov1.CoreClient) (*astrov1.Deploy, error) {
 	request := astrov1.CreateDeployRequest{
 		Description:     &input.Description,
 		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
@@ -253,7 +253,7 @@ func createBundleDeploy(organizationID string, input *DeployBundleInput, deployG
 	}
 	// TODO(v1-migration): re-attach git metadata once v1 CreateDeployRequest supports it.
 	_ = deployGit
-	resp, err := coreClient.CreateDeployWithResponse(context.Background(), organizationID, input.DeploymentID, request)
+	resp, err := astroV1Client.CreateDeployWithResponse(context.Background(), organizationID, input.DeploymentID, request)
 	if err != nil {
 		return nil, err
 	}
@@ -264,11 +264,11 @@ func createBundleDeploy(organizationID string, input *DeployBundleInput, deployG
 	return resp.JSON200, nil
 }
 
-func finalizeBundleDeploy(organizationID, deploymentID, deployID, tarballVersion string, coreClient astrov1.CoreClient) error {
+func finalizeBundleDeploy(organizationID, deploymentID, deployID, tarballVersion string, astroV1Client astrov1.CoreClient) error {
 	request := astrov1.FinalizeDeployRequest{
 		BundleTarballVersion: &tarballVersion,
 	}
-	resp, err := coreClient.FinalizeDeployWithResponse(context.Background(), organizationID, deploymentID, deployID, request)
+	resp, err := astroV1Client.FinalizeDeployWithResponse(context.Background(), organizationID, deploymentID, deployID, request)
 	if err != nil {
 		return err
 	}

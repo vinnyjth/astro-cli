@@ -178,8 +178,8 @@ func (s *Suite) TestGetOrganizationSelection() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	s.Run("get organiation selection success", func() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
 
 		// mock os.Stdin
 		input := []byte("1")
@@ -194,10 +194,10 @@ func (s *Suite) TestGetOrganizationSelection() {
 		os.Stdin = r
 
 		buf := new(bytes.Buffer)
-		_, err = getOrganizationSelection(buf, mockPlatformCoreClient)
+		_, err = getOrganizationSelection(buf, mockV1Client)
 		s.NoError(err)
 		mockClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("get organization selection list error", func() {
@@ -237,38 +237,35 @@ func (s *Suite) TestSwitch() {
 	// initialize empty config
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	s.Run("successful switch with name", func() {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		CheckUserSession = func(c *config.Context, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		CheckUserSession = func(c *config.Context, astroV1Client astrov1.CoreClient, out io.Writer) error {
 			return nil
 		}
 		buf := new(bytes.Buffer)
-		err := Switch("org1", mockCoreClient, mockPlatformCoreClient, buf, false)
+		err := Switch("org1", mockV1Client, buf, false)
 		s.NoError(err)
 		s.Equal("\nSuccessfully switched organization\n", buf.String())
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("switching to a current organization", func() {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
 
 		buf := new(bytes.Buffer)
-		err := Switch("org1", mockCoreClient, mockPlatformCoreClient, buf, false)
+		err := Switch("org1", mockV1Client, buf, false)
 		s.NoError(err)
 		s.Equal("You selected the same organization as the current one. No switch was made\n", buf.String())
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("successful switch without name", func() {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		CheckUserSession = func(c *config.Context, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		CheckUserSession = func(c *config.Context, astroV1Client astrov1.CoreClient, out io.Writer) error {
 			return nil
 		}
 		// mock os.Stdin
@@ -283,31 +280,29 @@ func (s *Suite) TestSwitch() {
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
 		buf := new(bytes.Buffer)
-		err = Switch("", mockCoreClient, mockPlatformCoreClient, buf, false)
+		err = Switch("", mockV1Client, buf, false)
 		s.NoError(err)
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("failed switch wrong name", func() {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		CheckUserSession = func(c *config.Context, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		CheckUserSession = func(c *config.Context, astroV1Client astrov1.CoreClient, out io.Writer) error {
 			return nil
 		}
 		buf := new(bytes.Buffer)
-		err := Switch("name-wrong", mockCoreClient, mockPlatformCoreClient, buf, false)
+		err := Switch("name-wrong", mockV1Client, buf, false)
 		s.ErrorIs(err, errInvalidOrganizationName)
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("failed switch bad selection", func() {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		CheckUserSession = func(c *config.Context, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		CheckUserSession = func(c *config.Context, astroV1Client astrov1.CoreClient, out io.Writer) error {
 			return nil
 		}
 		// mock os.Stdin
@@ -322,10 +317,10 @@ func (s *Suite) TestSwitch() {
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
 		buf := new(bytes.Buffer)
-		err = Switch("", mockCoreClient, mockPlatformCoreClient, buf, false)
+		err = Switch("", mockV1Client, buf, false)
 		s.ErrorIs(err, errInvalidOrganizationKey)
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("successful switch with name and set default product", func() {
@@ -342,55 +337,52 @@ func (s *Suite) TestSwitch() {
 				Offset:     0,
 			},
 		}
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		CheckUserSession = func(c *config.Context, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		CheckUserSession = func(c *config.Context, astroV1Client astrov1.CoreClient, out io.Writer) error {
 			return nil
 		}
 		buf := new(bytes.Buffer)
-		err := Switch("org1", mockCoreClient, mockPlatformCoreClient, buf, false)
+		err := Switch("org1", mockV1Client, buf, false)
 		s.NoError(err)
 		s.Equal("\nSuccessfully switched organization\n", buf.String())
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("successful switch with CUID calls GetOrganization directly", func() {
 		testCUID := "clh1rai0g000008l50d5hahbc"
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 		// Only GetOrganization should be called — no ListOrganizations
-		mockPlatformCoreClient.On("GetOrganizationWithResponse", mock.Anything, testCUID, mock.Anything).Return(&astrov1.GetOrganizationResponse{
+		mockV1Client.On("GetOrganizationWithResponse", mock.Anything, testCUID, mock.Anything).Return(&astrov1.GetOrganizationResponse{
 			HTTPResponse: &http.Response{StatusCode: 200},
 			JSON200:      &astrov1.Organization{Id: testCUID, Name: "org3", Product: &mockOrganizationProduct},
 		}, nil).Once()
-		CheckUserSession = func(c *config.Context, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+		CheckUserSession = func(c *config.Context, astroV1Client astrov1.CoreClient, out io.Writer) error {
 			return nil
 		}
 		buf := new(bytes.Buffer)
-		err := Switch(testCUID, mockCoreClient, mockPlatformCoreClient, buf, false)
+		err := Switch(testCUID, mockV1Client, buf, false)
 		s.NoError(err)
 		s.Equal("\nSuccessfully switched organization\n", buf.String())
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("switch with CUID not found returns error", func() {
 		testCUID := "clh1rai0g000008l50d5hahbc"
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 		errorBody, _ := json.Marshal(astrov1.Error{Message: "organization not found"})
-		mockPlatformCoreClient.On("GetOrganizationWithResponse", mock.Anything, testCUID, mock.Anything).Return(&astrov1.GetOrganizationResponse{
+		mockV1Client.On("GetOrganizationWithResponse", mock.Anything, testCUID, mock.Anything).Return(&astrov1.GetOrganizationResponse{
 			HTTPResponse: &http.Response{StatusCode: 404},
 			Body:         errorBody,
 		}, nil).Once()
 		buf := new(bytes.Buffer)
-		err := Switch(testCUID, mockCoreClient, mockPlatformCoreClient, buf, false)
+		err := Switch(testCUID, mockV1Client, buf, false)
 		s.Error(err)
 		s.Contains(err.Error(), "organization not found")
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 
 	s.Run("switch with name paginates across pages", func() {
@@ -416,20 +408,19 @@ func (s *Suite) TestSwitch() {
 				Offset:     100,
 			},
 		}
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 		// First call returns page 1 (offset 0), second call returns page 2 (offset 100)
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&page1Response, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&page2Response, nil).Once()
-		CheckUserSession = func(c *config.Context, coreClient astrov1.CoreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&page1Response, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&page2Response, nil).Once()
+		CheckUserSession = func(c *config.Context, astroV1Client astrov1.CoreClient, out io.Writer) error {
 			return nil
 		}
 		buf := new(bytes.Buffer)
-		err := Switch("target-org", mockCoreClient, mockPlatformCoreClient, buf, false)
+		err := Switch("target-org", mockV1Client, buf, false)
 		s.NoError(err)
 		s.Equal("\nSuccessfully switched organization\n", buf.String())
-		mockCoreClient.AssertExpectations(s.T())
-		mockPlatformCoreClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 }
 
@@ -456,7 +447,7 @@ func (s *Suite) TestIsOrgHosted() {
 func (s *Suite) TestListClusters() {
 	// initialize empty config
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 	orgID := "test-org-id"
 	mockListClustersResponse := astrov1.ListClustersResponse{
 		HTTPResponse: &http.Response{
@@ -477,15 +468,15 @@ func (s *Suite) TestListClusters() {
 	}
 
 	s.Run("successful list all clusters", func() {
-		mockPlatformCoreClient.On("ListClustersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListClustersResponse, nil).Once()
-		clusters, err := ListClusters(orgID, mockPlatformCoreClient)
+		mockV1Client.On("ListClustersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListClustersResponse, nil).Once()
+		clusters, err := ListClusters(orgID, mockV1Client)
 		s.NoError(err)
 		s.Equal(len(clusters), 2)
 	})
 
 	s.Run("error on listing clusters", func() {
-		mockPlatformCoreClient.On("ListClustersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astrov1.ListClustersResponse{}, errNetwork).Once()
-		_, err := ListClusters(orgID, mockPlatformCoreClient)
+		mockV1Client.On("ListClustersWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astrov1.ListClustersResponse{}, errNetwork).Once()
+		_, err := ListClusters(orgID, mockV1Client)
 		s.ErrorIs(err, errNetwork)
 	})
 }
@@ -494,53 +485,43 @@ func (s *Suite) TestExportAuditLogs() {
 	// initialize empty config
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	s.Run("export audit logs success", func() {
-		mockPlatformClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		mockClient.On("GetOrganizationAuditLogsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockOKAuditLogResponse, nil).Once()
-		err := ExportAuditLogs(mockClient, mockPlatformClient, "", "", 1)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		mockV1Client.On("GetOrganizationAuditLogsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockOKAuditLogResponse, nil).Once()
+		err := ExportAuditLogs(mockV1Client, "", "", 1)
 		s.NoError(err)
-		mockClient.AssertExpectations(s.T())
-		mockPlatformClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 	s.Run("export audit logs and select org success", func() {
-		mockPlatformClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		mockClient.On("GetOrganizationAuditLogsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockOKAuditLogResponse, nil).Once()
-		err := ExportAuditLogs(mockClient, mockPlatformClient, "org1", "", 1)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		mockV1Client.On("GetOrganizationAuditLogsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockOKAuditLogResponse, nil).Once()
+		err := ExportAuditLogs(mockV1Client, "org1", "", 1)
 		s.NoError(err)
-		mockClient.AssertExpectations(s.T())
-		mockPlatformClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 	s.Run("export failure", func() {
-		mockPlatformClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		mockClient.On("GetOrganizationAuditLogsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errNetwork).Once()
-		err := ExportAuditLogs(mockClient, mockPlatformClient, "", "", 1)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		mockV1Client.On("GetOrganizationAuditLogsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errNetwork).Once()
+		err := ExportAuditLogs(mockV1Client, "", "", 1)
 		s.Contains(err.Error(), "network error")
-		mockPlatformClient.AssertExpectations(s.T())
-		mockClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 	s.Run("list failure", func() {
-		mockPlatformClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(nil, errNetwork).Once()
-		err := ExportAuditLogs(mockClient, mockPlatformClient, "org1", "", 1)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(nil, errNetwork).Once()
+		err := ExportAuditLogs(mockV1Client, "org1", "", 1)
 		s.Contains(err.Error(), "network error")
-		mockPlatformClient.AssertExpectations(s.T())
-		mockClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 	s.Run("organization list error", func() {
-		mockPlatformClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformClient.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
-		mockClient.On("GetOrganizationAuditLogsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockOKAuditLogResponseError, nil).Once()
-		err := ExportAuditLogs(mockClient, mockPlatformClient, "", "", 1)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, mock.Anything).Return(&mockOKResponse, nil).Once()
+		mockV1Client.On("GetOrganizationAuditLogsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockOKAuditLogResponseError, nil).Once()
+		err := ExportAuditLogs(mockV1Client, "", "", 1)
 		s.Contains(err.Error(), "failed to fetch organizations audit logs")
-		mockPlatformClient.AssertExpectations(s.T())
-		mockClient.AssertExpectations(s.T())
+		mockV1Client.AssertExpectations(s.T())
 	})
 }
 

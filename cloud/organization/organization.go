@@ -42,12 +42,12 @@ var organizationTableConfig = output.BuildTableConfig(
 	output.WithPadding([]int{44, 50}),
 )
 
-func ListOrganizations(platformCoreClient astrov1.CoreClient) ([]astrov1.Organization, error) {
+func ListOrganizations(astroV1Client astrov1.CoreClient) ([]astrov1.Organization, error) {
 	limit := 100
 	organizationListParams := &astrov1.ListOrganizationsParams{
 		Limit: &limit,
 	}
-	resp, err := platformCoreClient.ListOrganizationsWithResponse(http_context.Background(), organizationListParams)
+	resp, err := astroV1Client.ListOrganizationsWithResponse(http_context.Background(), organizationListParams)
 	if err != nil {
 		return nil, err
 	}
@@ -60,8 +60,8 @@ func ListOrganizations(platformCoreClient astrov1.CoreClient) ([]astrov1.Organiz
 	return orgs, nil
 }
 
-func GetOrganization(orgID string, platformCoreClient astrov1.CoreClient) (*astrov1.Organization, error) {
-	resp, err := platformCoreClient.GetOrganizationWithResponse(http_context.Background(), orgID, &astrov1.GetOrganizationParams{})
+func GetOrganization(orgID string, astroV1Client astrov1.CoreClient) (*astrov1.Organization, error) {
+	resp, err := astroV1Client.GetOrganizationWithResponse(http_context.Background(), orgID, &astrov1.GetOrganizationParams{})
 	if err != nil {
 		return nil, err
 	}
@@ -85,12 +85,12 @@ func isCUID(s string) bool {
 	return true
 }
 
-func findOrganizationByName(name string, platformCoreClient astrov1.CoreClient) (*astrov1.Organization, error) {
+func findOrganizationByName(name string, astroV1Client astrov1.CoreClient) (*astrov1.Organization, error) {
 	pageSize := 100
 	offset := 0
 	for {
 		params := &astrov1.ListOrganizationsParams{Limit: &pageSize, Offset: &offset}
-		resp, err := platformCoreClient.ListOrganizationsWithResponse(http_context.Background(), params)
+		resp, err := astroV1Client.ListOrganizationsWithResponse(http_context.Background(), params)
 		if err != nil {
 			return nil, err
 		}
@@ -113,12 +113,12 @@ func findOrganizationByName(name string, platformCoreClient astrov1.CoreClient) 
 }
 
 // ListData returns organization list data for structured output
-func ListData(platformCoreClient astrov1.CoreClient) (*OrganizationList, error) {
+func ListData(astroV1Client astrov1.CoreClient) (*OrganizationList, error) {
 	c, err := config.GetCurrentContext()
 	if err != nil {
 		return nil, err
 	}
-	or, err := ListOrganizations(platformCoreClient)
+	or, err := ListOrganizations(astroV1Client)
 	if err != nil {
 		return nil, fmt.Errorf(AstronomerConnectionErrMsg+"%w", err)
 	}
@@ -140,19 +140,19 @@ func ListData(platformCoreClient astrov1.CoreClient) (*OrganizationList, error) 
 }
 
 // List all organizations
-func List(out io.Writer, platformCoreClient astrov1.CoreClient) error {
-	return ListWithFormat(platformCoreClient, output.FormatTable, "", out)
+func List(out io.Writer, astroV1Client astrov1.CoreClient) error {
+	return ListWithFormat(astroV1Client, output.FormatTable, "", out)
 }
 
 // ListWithFormat lists organizations with the specified output format
-func ListWithFormat(platformCoreClient astrov1.CoreClient, format output.Format, tmpl string, out io.Writer) error {
+func ListWithFormat(astroV1Client astrov1.CoreClient, format output.Format, tmpl string, out io.Writer) error {
 	return output.PrintData(
-		func() (*OrganizationList, error) { return ListData(platformCoreClient) },
+		func() (*OrganizationList, error) { return ListData(astroV1Client) },
 		organizationTableConfig, format, tmpl, out,
 	)
 }
 
-func getOrganizationSelection(out io.Writer, platformCoreClient astrov1.CoreClient) (*astrov1.Organization, error) {
+func getOrganizationSelection(out io.Writer, astroV1Client astrov1.CoreClient) (*astrov1.Organization, error) {
 	tab := printutil.Table{
 		Padding:        []int{5, 44, 50},
 		DynamicPadding: true,
@@ -166,7 +166,7 @@ func getOrganizationSelection(out io.Writer, platformCoreClient astrov1.CoreClie
 		return nil, err
 	}
 
-	or, err := ListOrganizations(platformCoreClient)
+	or, err := ListOrganizations(astroV1Client)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func getOrganizationSelection(out io.Writer, platformCoreClient astrov1.CoreClie
 	return &selected, nil
 }
 
-func SwitchWithContext(domain string, targetOrg *astrov1.Organization, coreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+func SwitchWithContext(domain string, targetOrg *astrov1.Organization, astroV1Client astrov1.CoreClient, out io.Writer) error {
 	c, _ := context.GetCurrentContext()
 
 	// reset org context
@@ -205,7 +205,7 @@ func SwitchWithContext(domain string, targetOrg *astrov1.Organization, coreClien
 	_ = c.SetContextKey("user_email", c.UserEmail)
 	c, _ = context.GetCurrentContext()
 	// call check user session which will trigger workspace switcher flow
-	err := CheckUserSession(&c, coreClient, platformCoreClient, out)
+	err := CheckUserSession(&c, astroV1Client, out)
 	if err != nil {
 		return err
 	}
@@ -214,7 +214,7 @@ func SwitchWithContext(domain string, targetOrg *astrov1.Organization, coreClien
 }
 
 // Switch switches organizations
-func Switch(orgNameOrID string, coreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+func Switch(orgNameOrID string, astroV1Client astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 	// get current context
 	c, err := context.GetCurrentContext()
 	if err != nil {
@@ -225,19 +225,19 @@ func Switch(orgNameOrID string, coreClient, platformCoreClient astrov1.CoreClien
 	var targetOrg *astrov1.Organization
 	switch {
 	case orgNameOrID == "":
-		targetOrg, err = getOrganizationSelection(out, platformCoreClient)
+		targetOrg, err = getOrganizationSelection(out, astroV1Client)
 		if err != nil {
 			return err
 		}
 	case isCUID(orgNameOrID):
 		// Input looks like a CUID — fetch directly by ID
-		targetOrg, err = GetOrganization(orgNameOrID, platformCoreClient)
+		targetOrg, err = GetOrganization(orgNameOrID, astroV1Client)
 		if err != nil {
 			return err
 		}
 	default:
 		// Input is a name — paginate through all orgs to find it
-		targetOrg, err = findOrganizationByName(orgNameOrID, platformCoreClient)
+		targetOrg, err = findOrganizationByName(orgNameOrID, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -250,13 +250,13 @@ func Switch(orgNameOrID string, coreClient, platformCoreClient astrov1.CoreClien
 		fmt.Fprintln(out, "You selected the same organization as the current one. No switch was made")
 		return nil
 	}
-	return SwitchWithContext(c.Domain, targetOrg, coreClient, platformCoreClient, out)
+	return SwitchWithContext(c.Domain, targetOrg, astroV1Client, out)
 }
 
 // Write the audit logs to the provided io.Writer.
-func ExportAuditLogs(coreClient, platformCoreClient astrov1.CoreClient, orgName, filePath string, earliest int) error {
+func ExportAuditLogs(astroV1Client astrov1.CoreClient, orgName, filePath string, earliest int) error {
 	var orgID string
-	or, err := ListOrganizations(platformCoreClient)
+	or, err := ListOrganizations(astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -296,7 +296,7 @@ func ExportAuditLogs(coreClient, platformCoreClient astrov1.CoreClient, orgName,
 	organizationAuditLogsParams := &astrov1.GetOrganizationAuditLogsParams{
 		StartDate: &startDate,
 	}
-	resp, err := coreClient.GetOrganizationAuditLogsWithResponse(http_context.Background(), orgID, organizationAuditLogsParams)
+	resp, err := astroV1Client.GetOrganizationAuditLogsWithResponse(http_context.Background(), orgID, organizationAuditLogsParams)
 	if err != nil {
 		return err
 	}
@@ -327,12 +327,12 @@ func IsOrgHosted() bool {
 	return c.OrganizationProduct == "HOSTED"
 }
 
-func ListClusters(organizationID string, platformCoreClient astrov1.CoreClient) ([]astrov1.Cluster, error) {
+func ListClusters(organizationID string, astroV1Client astrov1.CoreClient) ([]astrov1.Cluster, error) {
 	limit := 1000
 	clusterListParams := &astrov1.ListClustersParams{
 		Limit: &limit,
 	}
-	resp, err := platformCoreClient.ListClustersWithResponse(http_context.Background(), organizationID, clusterListParams)
+	resp, err := astroV1Client.ListClustersWithResponse(http_context.Background(), organizationID, clusterListParams)
 	if err != nil {
 		return nil, err
 	}

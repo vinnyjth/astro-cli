@@ -193,7 +193,7 @@ func deploymentToInfo(d *astrov1.Deployment, includeWorkspaceName bool) Deployme
 }
 
 // ListData returns deployment list data for structured output
-func ListData(ws string, fromAllWorkspaces bool, platformCoreClient astrov1.CoreClient) (*DeploymentList, error) {
+func ListData(ws string, fromAllWorkspaces bool, astroV1Client astrov1.CoreClient) (*DeploymentList, error) {
 	c, err := config.GetCurrentContext()
 	if err != nil {
 		return nil, err
@@ -202,7 +202,7 @@ func ListData(ws string, fromAllWorkspaces bool, platformCoreClient astrov1.Core
 	if fromAllWorkspaces {
 		ws = ""
 	}
-	deployments, err := CoreGetDeployments(ws, c.Organization, platformCoreClient)
+	deployments, err := CoreGetDeployments(ws, c.Organization, astroV1Client)
 	if err != nil {
 		return nil, err
 	}
@@ -221,20 +221,20 @@ func ListData(ws string, fromAllWorkspaces bool, platformCoreClient astrov1.Core
 }
 
 // List all airflow deployments
-func List(ws string, fromAllWorkspaces bool, platformCoreClient astrov1.CoreClient, out io.Writer) error {
-	return ListWithFormat(ws, fromAllWorkspaces, platformCoreClient, output.FormatTable, "", out)
+func List(ws string, fromAllWorkspaces bool, astroV1Client astrov1.CoreClient, out io.Writer) error {
+	return ListWithFormat(ws, fromAllWorkspaces, astroV1Client, output.FormatTable, "", out)
 }
 
 // ListWithFormat lists deployments with the specified output format
-func ListWithFormat(ws string, fromAllWorkspaces bool, platformCoreClient astrov1.CoreClient, format output.Format, tmpl string, out io.Writer) error {
+func ListWithFormat(ws string, fromAllWorkspaces bool, astroV1Client astrov1.CoreClient, format output.Format, tmpl string, out io.Writer) error {
 	return output.PrintData(
-		func() (*DeploymentList, error) { return ListData(ws, fromAllWorkspaces, platformCoreClient) },
+		func() (*DeploymentList, error) { return ListData(ws, fromAllWorkspaces, astroV1Client) },
 		deploymentTableConfig(fromAllWorkspaces, ws), format, tmpl, out,
 	)
 }
 
 // TODO (https://github.com/astronomer/astro-cli/issues/1709): move these input arguments to a struct, and drop the nolint
-func Logs(deploymentID, ws, deploymentName, keyword string, logServer, logScheduler, logTriggerer, logWorkers, warnLogs, errorLogs, infoLogs bool, logCount int, platformCoreClient, coreClient astrov1.CoreClient) error {
+func Logs(deploymentID, ws, deploymentName, keyword string, logServer, logScheduler, logTriggerer, logWorkers, warnLogs, errorLogs, infoLogs bool, logCount int, astroV1Client astrov1.CoreClient) error {
 	var logLevel string
 	var i int
 	// log level
@@ -259,7 +259,7 @@ func Logs(deploymentID, ws, deploymentName, keyword string, logServer, logSchedu
 	}
 
 	// get deployment
-	deployment, err := GetDeployment(ws, deploymentID, deploymentName, false, nil, platformCoreClient, nil)
+	deployment, err := GetDeployment(ws, deploymentID, deploymentName, false, nil, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -303,7 +303,7 @@ func Logs(deploymentID, ws, deploymentName, keyword string, logServer, logSchedu
 		getDeploymentLogsParams.SearchText = &logLevel
 	}
 
-	deploymentLogs, err := GetDeploymentLogs("", deploymentID, getDeploymentLogsParams, coreClient)
+	deploymentLogs, err := GetDeploymentLogs("", deploymentID, getDeploymentLogsParams, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -319,7 +319,7 @@ func Logs(deploymentID, ws, deploymentName, keyword string, logServer, logSchedu
 }
 
 // TODO (https://github.com/astronomer/astro-cli/issues/1709): move these input arguments to a struct, and drop the nolint
-func Create(name, workspaceID, description, clusterID, runtimeVersion, dagDeploy, executor, cloudProvider, region, schedulerSize, highAvailability, developmentMode, cicdEnforcement, defaultTaskPodCpu, defaultTaskPodMemory, resourceQuotaCpu, resourceQuotaMemory, workloadIdentity string, deploymentType astrov1.DeploymentType, schedulerAU, schedulerReplicas int, remoteExecutionEnabled bool, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogURLPattern *string, platformCoreClient, coreClient astrov1.CoreClient, waitForStatus bool, waitTimeForDeployment time.Duration) error { //nolint
+func Create(name, workspaceID, description, clusterID, runtimeVersion, dagDeploy, executor, cloudProvider, region, schedulerSize, highAvailability, developmentMode, cicdEnforcement, defaultTaskPodCpu, defaultTaskPodMemory, resourceQuotaCpu, resourceQuotaMemory, workloadIdentity string, deploymentType astrov1.DeploymentType, schedulerAU, schedulerReplicas int, remoteExecutionEnabled bool, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogURLPattern *string, astroV1Client astrov1.CoreClient, waitForStatus bool, waitTimeForDeployment time.Duration) error { //nolint
 	var organizationID string
 	var currentWorkspace astrov1.Workspace
 
@@ -334,13 +334,13 @@ func Create(name, workspaceID, description, clusterID, runtimeVersion, dagDeploy
 		CloudProvider:  &coreCloudProvider,
 	}
 
-	configOption, err := GetDeploymentOptions("", deploymentOptionsParams, coreClient)
+	configOption, err := GetDeploymentOptions("", deploymentOptionsParams, astroV1Client)
 	if err != nil {
 		return err
 	}
 
 	// validate workspace
-	ws, err := workspace.GetWorkspaces(coreClient)
+	ws, err := workspace.GetWorkspaces(astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -373,7 +373,7 @@ func Create(name, workspaceID, description, clusterID, runtimeVersion, dagDeploy
 
 	if region == "" && IsDeploymentStandard(deploymentType) {
 		// select and validate region
-		region, err = selectRegion(cloudProvider, region, coreClient)
+		region, err = selectRegion(cloudProvider, region, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -381,7 +381,7 @@ func Create(name, workspaceID, description, clusterID, runtimeVersion, dagDeploy
 
 	// select and validate cluster
 	if !IsDeploymentStandard(deploymentType) {
-		clusterID, err = selectCluster(clusterID, c.Organization, platformCoreClient)
+		clusterID, err = selectCluster(clusterID, c.Organization, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -568,7 +568,7 @@ func Create(name, workspaceID, description, clusterID, runtimeVersion, dagDeploy
 	}
 	// build hybrid input
 	if IsDeploymentHybrid(deploymentType) {
-		cluster, err := CoreGetCluster("", clusterID, platformCoreClient)
+		cluster, err := CoreGetCluster("", clusterID, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -629,12 +629,12 @@ func Create(name, workspaceID, description, clusterID, runtimeVersion, dagDeploy
 		}
 	}
 
-	d, err := CoreCreateDeployment(organizationID, createDeploymentRequest, platformCoreClient)
+	d, err := CoreCreateDeployment(organizationID, createDeploymentRequest, astroV1Client)
 	if err != nil {
 		return err
 	}
 	if waitForStatus {
-		err = HealthPoll(d.Id, workspaceID, SleepTime, TickNum, int(waitTimeForDeployment.Seconds()), platformCoreClient)
+		err = HealthPoll(d.Id, workspaceID, SleepTime, TickNum, int(waitTimeForDeployment.Seconds()), astroV1Client)
 		if err != nil {
 			errOutput := createOutput(workspaceID, &d)
 			if errOutput != nil {
@@ -732,7 +732,7 @@ func validateHybridResources(schedulerAU, schedulerReplicas int, _ astrov1.Deplo
 	return true
 }
 
-func ListClusterOptions(cloudProvider string, coreClient astrov1.CoreClient) ([]astrov1.ClusterOptions, error) {
+func ListClusterOptions(cloudProvider string, astroV1Client astrov1.CoreClient) ([]astrov1.ClusterOptions, error) {
 	ctx, err := config.GetCurrentContext()
 	if err != nil {
 		return nil, err
@@ -753,7 +753,7 @@ func ListClusterOptions(cloudProvider string, coreClient astrov1.CoreClient) ([]
 		// query DEDICATED.
 		Type: astrov1.GetClusterOptionsParamsTypeDEDICATED,
 	}
-	clusterOptions, err := coreClient.GetClusterOptionsWithResponse(context.Background(), ctx.Organization, optionsParams)
+	clusterOptions, err := astroV1Client.GetClusterOptionsWithResponse(context.Background(), ctx.Organization, optionsParams)
 	if err != nil {
 		return nil, err
 	}
@@ -766,7 +766,7 @@ func ListClusterOptions(cloudProvider string, coreClient astrov1.CoreClient) ([]
 	return options, nil
 }
 
-func selectRegion(cloudProvider, region string, coreClient astrov1.CoreClient) (newRegion string, err error) {
+func selectRegion(cloudProvider, region string, astroV1Client astrov1.CoreClient) (newRegion string, err error) {
 	regionsTab := printutil.Table{
 		Padding:        []int{5, 30},
 		DynamicPadding: true,
@@ -774,7 +774,7 @@ func selectRegion(cloudProvider, region string, coreClient astrov1.CoreClient) (
 	}
 
 	// get all regions for the cloud provider
-	options, err := ListClusterOptions(cloudProvider, coreClient)
+	options, err := ListClusterOptions(cloudProvider, astroV1Client)
 	if err != nil {
 		return "", err
 	}
@@ -815,14 +815,14 @@ func selectRegion(cloudProvider, region string, coreClient astrov1.CoreClient) (
 	return region, nil
 }
 
-func selectCluster(clusterID, organizationID string, platformCoreClient astrov1.CoreClient) (newClusterID string, err error) {
+func selectCluster(clusterID, organizationID string, astroV1Client astrov1.CoreClient) (newClusterID string, err error) {
 	clusterTab := printutil.Table{
 		Padding:        []int{5, 30, 30, 50},
 		DynamicPadding: true,
 		Header:         []string{"#", "CLUSTER NAME", "CLOUD PROVIDER", "CLUSTER ID"},
 	}
 
-	cs, err := organization.ListClusters(organizationID, platformCoreClient)
+	cs, err := organization.ListClusters(organizationID, astroV1Client)
 	if err != nil {
 		return "", err
 	}
@@ -861,7 +861,7 @@ func selectCluster(clusterID, organizationID string, platformCoreClient astrov1.
 	return clusterID, nil
 }
 
-func HealthPoll(deploymentID, ws string, sleepTime, tickNum, timeoutNum int, platformCoreClient astrov1.CoreClient) error {
+func HealthPoll(deploymentID, ws string, sleepTime, tickNum, timeoutNum int, astroV1Client astrov1.CoreClient) error {
 	fmt.Printf("\nWaiting for the deployment to become healthy…\n\nThis may take a few minutes\n")
 	time.Sleep(time.Duration(sleepTime) * time.Second)
 	buf := new(bytes.Buffer)
@@ -876,7 +876,7 @@ func HealthPoll(deploymentID, ws string, sleepTime, tickNum, timeoutNum int, pla
 		case <-ticker.C:
 			buf.Reset()
 			// get core deployment
-			currentDeployment, err := CoreGetDeployment("", deploymentID, platformCoreClient)
+			currentDeployment, err := CoreGetDeployment("", deploymentID, astroV1Client)
 			if err != nil {
 				return err
 			}
@@ -893,10 +893,10 @@ func HealthPoll(deploymentID, ws string, sleepTime, tickNum, timeoutNum int, pla
 }
 
 // TODO (https://github.com/astronomer/astro-cli/issues/1709): move these input arguments to a struct, and drop the nolint
-func Update(deploymentID, name, ws, description, deploymentName, dagDeploy, executor, schedulerSize, highAvailability, developmentMode, cicdEnforcement, defaultTaskPodCpu, defaultTaskPodMemory, resourceQuotaCpu, resourceQuotaMemory, workloadIdentity string, schedulerAU, schedulerReplicas int, wQueueList []astrov1.WorkerQueueRequest, hybridQueueList []astrov1.HybridWorkerQueueRequest, newEnvironmentVariables []astrov1.DeploymentEnvironmentVariableRequest, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogUrlPattern *string, force bool, coreClient, platformCoreClient astrov1.CoreClient) error { //nolint
+func Update(deploymentID, name, ws, description, deploymentName, dagDeploy, executor, schedulerSize, highAvailability, developmentMode, cicdEnforcement, defaultTaskPodCpu, defaultTaskPodMemory, resourceQuotaCpu, resourceQuotaMemory, workloadIdentity string, schedulerAU, schedulerReplicas int, wQueueList []astrov1.WorkerQueueRequest, hybridQueueList []astrov1.HybridWorkerQueueRequest, newEnvironmentVariables []astrov1.DeploymentEnvironmentVariableRequest, allowedIpAddressRanges *[]string, taskLogBucket *string, taskLogUrlPattern *string, force bool, astroV1Client astrov1.CoreClient) error { //nolint
 	var queueCreateUpdate, confirmWithUser bool
 	// get deployment
-	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, false, nil, platformCoreClient, coreClient)
+	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, false, nil, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -952,7 +952,7 @@ func Update(deploymentID, name, ws, description, deploymentName, dagDeploy, exec
 	case "":
 		dagDeployEnabled = currentDeployment.IsDagDeployEnabled
 	}
-	configOption, err := GetDeploymentOptions("", astrov1.GetDeploymentOptionsParams{}, coreClient)
+	configOption, err := GetDeploymentOptions("", astrov1.GetDeploymentOptionsParams{}, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -1282,7 +1282,7 @@ func Update(deploymentID, name, ws, description, deploymentName, dagDeploy, exec
 			EnvironmentVariables: deploymentEnvironmentVariablesRequest,
 			WorkloadIdentity:     &workloadIdentity,
 		}
-		cluster, err := CoreGetCluster("", *currentDeployment.ClusterId, platformCoreClient)
+		cluster, err := CoreGetCluster("", *currentDeployment.ClusterId, astroV1Client)
 		if err != nil {
 			return err
 		}
@@ -1337,7 +1337,7 @@ func Update(deploymentID, name, ws, description, deploymentName, dagDeploy, exec
 		}
 	}
 	// update deployment
-	d, err := CoreUpdateDeployment(c.Organization, currentDeployment.Id, updateDeploymentRequest, platformCoreClient)
+	d, err := CoreUpdateDeployment(c.Organization, currentDeployment.Id, updateDeploymentRequest, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -1515,9 +1515,9 @@ func UpdateResourceQuotaMemory(resourceQuotaMemory string, deployment *astrov1.D
 	return deployment.ResourceQuotaMemory
 }
 
-func Delete(deploymentID, ws, deploymentName string, forceDelete bool, platformCoreClient astrov1.CoreClient) error {
+func Delete(deploymentID, ws, deploymentName string, forceDelete bool, astroV1Client astrov1.CoreClient) error {
 	// get deployment
-	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, true, nil, platformCoreClient, nil)
+	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, true, nil, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -1538,7 +1538,7 @@ func Delete(deploymentID, ws, deploymentName string, forceDelete bool, platformC
 		}
 	}
 
-	err = CoreDeleteDeployment(currentDeployment.OrganizationId, currentDeployment.Id, platformCoreClient)
+	err = CoreDeleteDeployment(currentDeployment.OrganizationId, currentDeployment.Id, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -1548,7 +1548,7 @@ func Delete(deploymentID, ws, deploymentName string, forceDelete bool, platformC
 	return nil
 }
 
-func UpdateDeploymentHibernationOverride(deploymentID, ws, deploymentName string, isHibernating bool, overrideUntil *time.Time, force bool, platformCoreClient astrov1.CoreClient) error {
+func UpdateDeploymentHibernationOverride(deploymentID, ws, deploymentName string, isHibernating bool, overrideUntil *time.Time, force bool, astroV1Client astrov1.CoreClient) error {
 	// Set wording based on the hibernation action
 	var action string
 	if isHibernating {
@@ -1558,7 +1558,7 @@ func UpdateDeploymentHibernationOverride(deploymentID, ws, deploymentName string
 	}
 
 	// get deployment
-	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, true, isDevelopmentDeployment, platformCoreClient, nil)
+	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, true, isDevelopmentDeployment, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -1587,7 +1587,7 @@ func UpdateDeploymentHibernationOverride(deploymentID, ws, deploymentName string
 		OverrideUntil: overrideUntil,
 	}
 
-	deploymentHibernationOverride, err := CoreUpdateDeploymentHibernationOverride(currentDeployment.OrganizationId, currentDeployment.Id, overrideDeploymentHibernationBody, platformCoreClient)
+	deploymentHibernationOverride, err := CoreUpdateDeploymentHibernationOverride(currentDeployment.OrganizationId, currentDeployment.Id, overrideDeploymentHibernationBody, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -1603,9 +1603,9 @@ func UpdateDeploymentHibernationOverride(deploymentID, ws, deploymentName string
 	return nil
 }
 
-func DeleteDeploymentHibernationOverride(deploymentID, ws, deploymentName string, force bool, platformCoreClient astrov1.CoreClient) error {
+func DeleteDeploymentHibernationOverride(deploymentID, ws, deploymentName string, force bool, astroV1Client astrov1.CoreClient) error {
 	// get deployment
-	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, true, isDevelopmentDeployment, platformCoreClient, nil)
+	currentDeployment, err := GetDeployment(ws, deploymentID, deploymentName, true, isDevelopmentDeployment, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -1629,7 +1629,7 @@ func DeleteDeploymentHibernationOverride(deploymentID, ws, deploymentName string
 		}
 	}
 
-	err = CoreDeleteDeploymentHibernationOverride(currentDeployment.OrganizationId, currentDeployment.Id, platformCoreClient)
+	err = CoreDeleteDeploymentHibernationOverride(currentDeployment.OrganizationId, currentDeployment.Id, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -1659,7 +1659,7 @@ func IsRemoteExecutionEnabled(deployment *astrov1.Deployment) bool {
 // CoreUpdateDeploymentHibernationOverride updates a deployment hibernation override with the core API
 //
 //nolint:dupl
-var CoreUpdateDeploymentHibernationOverride = func(orgID, deploymentID string, overrideDeploymentHibernationRequest astrov1.OverrideDeploymentHibernationBody, platformCoreClient astrov1.CoreClient) (astrov1.DeploymentHibernationOverride, error) {
+var CoreUpdateDeploymentHibernationOverride = func(orgID, deploymentID string, overrideDeploymentHibernationRequest astrov1.OverrideDeploymentHibernationBody, astroV1Client astrov1.CoreClient) (astrov1.DeploymentHibernationOverride, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1667,7 +1667,7 @@ var CoreUpdateDeploymentHibernationOverride = func(orgID, deploymentID string, o
 		}
 		orgID = c.Organization
 	}
-	resp, err := platformCoreClient.UpdateDeploymentHibernationOverrideWithResponse(context.Background(), orgID, deploymentID, overrideDeploymentHibernationRequest)
+	resp, err := astroV1Client.UpdateDeploymentHibernationOverrideWithResponse(context.Background(), orgID, deploymentID, overrideDeploymentHibernationRequest)
 	if err != nil {
 		return astrov1.DeploymentHibernationOverride{}, err
 	}
@@ -1682,7 +1682,7 @@ var CoreUpdateDeploymentHibernationOverride = func(orgID, deploymentID string, o
 // CoreDeleteDeploymentHibernationOverride deletes a deployment hibernation override with the core API
 //
 //nolint:dupl
-var CoreDeleteDeploymentHibernationOverride = func(orgID, deploymentID string, platformCoreClient astrov1.CoreClient) error {
+var CoreDeleteDeploymentHibernationOverride = func(orgID, deploymentID string, astroV1Client astrov1.CoreClient) error {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1690,7 +1690,7 @@ var CoreDeleteDeploymentHibernationOverride = func(orgID, deploymentID string, p
 		}
 		orgID = c.Organization
 	}
-	resp, err := platformCoreClient.DeleteDeploymentHibernationOverrideWithResponse(context.Background(), orgID, deploymentID)
+	resp, err := astroV1Client.DeleteDeploymentHibernationOverrideWithResponse(context.Background(), orgID, deploymentID)
 	if err != nil {
 		return err
 	}
@@ -1701,7 +1701,7 @@ var CoreDeleteDeploymentHibernationOverride = func(orgID, deploymentID string, p
 	return nil
 }
 
-var CoreGetDeployments = func(ws, orgID string, platformCoreClient astrov1.CoreClient) ([]astrov1.Deployment, error) {
+var CoreGetDeployments = func(ws, orgID string, astroV1Client astrov1.CoreClient) ([]astrov1.Deployment, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1716,7 +1716,7 @@ var CoreGetDeployments = func(ws, orgID string, platformCoreClient astrov1.CoreC
 		deploymentListParams.WorkspaceIds = &[]string{ws}
 	}
 
-	resp, err := platformCoreClient.ListDeploymentsWithResponse(context.Background(), orgID, deploymentListParams)
+	resp, err := astroV1Client.ListDeploymentsWithResponse(context.Background(), orgID, deploymentListParams)
 	if err != nil {
 		return []astrov1.Deployment{}, err
 	}
@@ -1732,7 +1732,7 @@ var CoreGetDeployments = func(ws, orgID string, platformCoreClient astrov1.CoreC
 }
 
 //nolint:dupl
-var CoreGetCluster = func(orgID, clusterID string, platformCoreClient astrov1.CoreClient) (astrov1.Cluster, error) {
+var CoreGetCluster = func(orgID, clusterID string, astroV1Client astrov1.CoreClient) (astrov1.Cluster, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1741,7 +1741,7 @@ var CoreGetCluster = func(orgID, clusterID string, platformCoreClient astrov1.Co
 		orgID = c.Organization
 	}
 
-	resp, err := platformCoreClient.GetClusterWithResponse(context.Background(), orgID, clusterID)
+	resp, err := astroV1Client.GetClusterWithResponse(context.Background(), orgID, clusterID)
 	if err != nil {
 		return astrov1.Cluster{}, err
 	}
@@ -1756,7 +1756,7 @@ var CoreGetCluster = func(orgID, clusterID string, platformCoreClient astrov1.Co
 }
 
 //nolint:dupl
-var CoreGetDeployment = func(orgID, deploymentID string, platformCoreClient astrov1.CoreClient) (astrov1.Deployment, error) {
+var CoreGetDeployment = func(orgID, deploymentID string, astroV1Client astrov1.CoreClient) (astrov1.Deployment, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1765,7 +1765,7 @@ var CoreGetDeployment = func(orgID, deploymentID string, platformCoreClient astr
 		orgID = c.Organization
 	}
 
-	resp, err := platformCoreClient.GetDeploymentWithResponse(context.Background(), orgID, deploymentID)
+	resp, err := astroV1Client.GetDeploymentWithResponse(context.Background(), orgID, deploymentID)
 	if err != nil {
 		return astrov1.Deployment{}, err
 	}
@@ -1780,7 +1780,7 @@ var CoreGetDeployment = func(orgID, deploymentID string, platformCoreClient astr
 }
 
 // CoreCreateDeployment creates a deployment with the core API
-var CoreCreateDeployment = func(orgID string, createDeploymentRequest astrov1.CreateDeploymentJSONRequestBody, platformCoreClient astrov1.CoreClient) (astrov1.Deployment, error) {
+var CoreCreateDeployment = func(orgID string, createDeploymentRequest astrov1.CreateDeploymentJSONRequestBody, astroV1Client astrov1.CoreClient) (astrov1.Deployment, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1789,7 +1789,7 @@ var CoreCreateDeployment = func(orgID string, createDeploymentRequest astrov1.Cr
 		orgID = c.Organization
 	}
 
-	resp, err := platformCoreClient.CreateDeploymentWithResponse(context.Background(), orgID, createDeploymentRequest)
+	resp, err := astroV1Client.CreateDeploymentWithResponse(context.Background(), orgID, createDeploymentRequest)
 	if err != nil {
 		return astrov1.Deployment{}, err
 	}
@@ -1806,7 +1806,7 @@ var CoreCreateDeployment = func(orgID string, createDeploymentRequest astrov1.Cr
 // CoreUpdateDeployment updates a deployment with the core API
 //
 //nolint:dupl
-var CoreUpdateDeployment = func(orgID, deploymentID string, updateDeploymentRequest astrov1.UpdateDeploymentJSONRequestBody, platformCoreClient astrov1.CoreClient) (astrov1.Deployment, error) {
+var CoreUpdateDeployment = func(orgID, deploymentID string, updateDeploymentRequest astrov1.UpdateDeploymentJSONRequestBody, astroV1Client astrov1.CoreClient) (astrov1.Deployment, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1814,7 +1814,7 @@ var CoreUpdateDeployment = func(orgID, deploymentID string, updateDeploymentRequ
 		}
 		orgID = c.Organization
 	}
-	resp, err := platformCoreClient.UpdateDeploymentWithResponse(context.Background(), orgID, deploymentID, updateDeploymentRequest)
+	resp, err := astroV1Client.UpdateDeploymentWithResponse(context.Background(), orgID, deploymentID, updateDeploymentRequest)
 	if err != nil {
 		return astrov1.Deployment{}, err
 	}
@@ -1828,7 +1828,7 @@ var CoreUpdateDeployment = func(orgID, deploymentID string, updateDeploymentRequ
 }
 
 // CoreDeleteDeployment deletes a deployment with the core API
-var CoreDeleteDeployment = func(orgID, deploymentID string, platformCoreClient astrov1.CoreClient) error {
+var CoreDeleteDeployment = func(orgID, deploymentID string, astroV1Client astrov1.CoreClient) error {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1837,7 +1837,7 @@ var CoreDeleteDeployment = func(orgID, deploymentID string, platformCoreClient a
 		orgID = c.Organization
 	}
 
-	resp, err := platformCoreClient.DeleteDeploymentWithResponse(context.Background(), orgID, deploymentID)
+	resp, err := astroV1Client.DeleteDeploymentWithResponse(context.Background(), orgID, deploymentID)
 	if err != nil {
 		return err
 	}
@@ -1851,7 +1851,7 @@ var CoreDeleteDeployment = func(orgID, deploymentID string, platformCoreClient a
 }
 
 //nolint:dupl
-var GetDeploymentOptions = func(orgID string, deploymentOptionsParams astrov1.GetDeploymentOptionsParams, coreClient astrov1.CoreClient) (astrov1.DeploymentOptions, error) {
+var GetDeploymentOptions = func(orgID string, deploymentOptionsParams astrov1.GetDeploymentOptionsParams, astroV1Client astrov1.CoreClient) (astrov1.DeploymentOptions, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1859,7 +1859,7 @@ var GetDeploymentOptions = func(orgID string, deploymentOptionsParams astrov1.Ge
 		}
 		orgID = c.Organization
 	}
-	resp, err := coreClient.GetDeploymentOptionsWithResponse(context.Background(), orgID, &deploymentOptionsParams)
+	resp, err := astroV1Client.GetDeploymentOptionsWithResponse(context.Background(), orgID, &deploymentOptionsParams)
 	if err != nil {
 		return astrov1.DeploymentOptions{}, err
 	}
@@ -1873,7 +1873,7 @@ var GetDeploymentOptions = func(orgID string, deploymentOptionsParams astrov1.Ge
 }
 
 //nolint:dupl
-func GetPlatformDeploymentOptions(orgID string, deploymentOptionsParams astrov1.GetDeploymentOptionsParams, coreClient astrov1.CoreClient) (astrov1.DeploymentOptions, error) {
+func GetPlatformDeploymentOptions(orgID string, deploymentOptionsParams astrov1.GetDeploymentOptionsParams, astroV1Client astrov1.CoreClient) (astrov1.DeploymentOptions, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1882,7 +1882,7 @@ func GetPlatformDeploymentOptions(orgID string, deploymentOptionsParams astrov1.
 		orgID = c.Organization
 	}
 
-	resp, err := coreClient.GetDeploymentOptionsWithResponse(context.Background(), orgID, &deploymentOptionsParams)
+	resp, err := astroV1Client.GetDeploymentOptionsWithResponse(context.Background(), orgID, &deploymentOptionsParams)
 	if err != nil {
 		return astrov1.DeploymentOptions{}, err
 	}
@@ -1895,7 +1895,7 @@ func GetPlatformDeploymentOptions(orgID string, deploymentOptionsParams astrov1.
 	return DeploymentOptions, nil
 }
 
-var GetDeploymentLogs = func(orgID string, deploymentID string, getDeploymentLogsParams astrov1.GetDeploymentLogsParams, coreClient astrov1.CoreClient) (astrov1.DeploymentLog, error) {
+var GetDeploymentLogs = func(orgID string, deploymentID string, getDeploymentLogsParams astrov1.GetDeploymentLogsParams, astroV1Client astrov1.CoreClient) (astrov1.DeploymentLog, error) {
 	if orgID == "" {
 		c, err := config.GetCurrentContext()
 		if err != nil {
@@ -1904,7 +1904,7 @@ var GetDeploymentLogs = func(orgID string, deploymentID string, getDeploymentLog
 		orgID = c.Organization
 	}
 
-	resp, err := coreClient.GetDeploymentLogsWithResponse(context.Background(), orgID, deploymentID, &getDeploymentLogsParams)
+	resp, err := astroV1Client.GetDeploymentLogsWithResponse(context.Background(), orgID, deploymentID, &getDeploymentLogsParams)
 	if err != nil {
 		return astrov1.DeploymentLog{}, err
 	}
@@ -1962,8 +1962,8 @@ var SelectDeployment = func(deployments []astrov1.Deployment, message string) (a
 	return selected, nil
 }
 
-func GetDeployment(ws, deploymentID, deploymentName string, disableCreateFlow bool, selectionFilter func(deployment astrov1.Deployment) bool, platformCoreClient, coreClient astrov1.CoreClient) (astrov1.Deployment, error) { //nolint:gocognit
-	deployments, err := CoreGetDeployments(ws, "", platformCoreClient)
+func GetDeployment(ws, deploymentID, deploymentName string, disableCreateFlow bool, selectionFilter func(deployment astrov1.Deployment) bool, astroV1Client astrov1.CoreClient) (astrov1.Deployment, error) { //nolint:gocognit
+	deployments, err := CoreGetDeployments(ws, "", astroV1Client)
 	if err != nil {
 		return astrov1.Deployment{}, errors.Wrap(err, errInvalidDeployment.Error())
 	}
@@ -1990,7 +1990,7 @@ func GetDeployment(ws, deploymentID, deploymentName string, disableCreateFlow bo
 			fmt.Printf("No Deployment with the name %s was found\n", deploymentName)
 			return astrov1.Deployment{}, errInvalidDeployment
 		}
-		currentDeployment, err := CoreGetDeployment("", stageDeployments[0].Id, platformCoreClient)
+		currentDeployment, err := CoreGetDeployment("", stageDeployments[0].Id, astroV1Client)
 		if err != nil {
 			return astrov1.Deployment{}, err
 		}
@@ -2001,7 +2001,7 @@ func GetDeployment(ws, deploymentID, deploymentName string, disableCreateFlow bo
 
 	// select deployment if deploymentID is empty
 	if deploymentID == "" {
-		currentDeployment, err = deploymentSelectionProcess(ws, deployments, selectionFilter, platformCoreClient, coreClient, disableCreateFlow)
+		currentDeployment, err = deploymentSelectionProcess(ws, deployments, selectionFilter, astroV1Client, disableCreateFlow)
 		if err != nil {
 			return astrov1.Deployment{}, err
 		}
@@ -2016,14 +2016,14 @@ func GetDeployment(ws, deploymentID, deploymentName string, disableCreateFlow bo
 		return astrov1.Deployment{}, errInvalidDeployment
 	}
 
-	currentDeployment, err = CoreGetDeployment("", currentDeployment.Id, platformCoreClient)
+	currentDeployment, err = CoreGetDeployment("", currentDeployment.Id, astroV1Client)
 	if err != nil {
 		return astrov1.Deployment{}, err
 	}
 	return currentDeployment, nil
 }
 
-func deploymentSelectionProcess(ws string, deployments []astrov1.Deployment, deploymentFilter func(deployment astrov1.Deployment) bool, platformCoreClient, coreClient astrov1.CoreClient, disableCreateFlow bool) (astrov1.Deployment, error) {
+func deploymentSelectionProcess(ws string, deployments []astrov1.Deployment, deploymentFilter func(deployment astrov1.Deployment) bool, astroV1Client astrov1.CoreClient, disableCreateFlow bool) (astrov1.Deployment, error) {
 	// filter deployments
 	if deploymentFilter != nil {
 		deployments = util.Filter(deployments, deploymentFilter)
@@ -2054,12 +2054,12 @@ func deploymentSelectionProcess(ws string, deployments []astrov1.Deployment, dep
 			dagDeploy = enable
 		}
 
-		err = createDeployment("", ws, "", "", runtimeVersion, dagDeploy, CeleryExecutor, "azure", "", "", "", "disable", cicdEnforcement, "", "", "", "", "", coreDeploymentType, 0, 0, false, nil, nil, nil, platformCoreClient, coreClient, false, 0*time.Second)
+		err = createDeployment("", ws, "", "", runtimeVersion, dagDeploy, CeleryExecutor, "azure", "", "", "", "disable", cicdEnforcement, "", "", "", "", "", coreDeploymentType, 0, 0, false, nil, nil, nil, astroV1Client, false, 0*time.Second)
 		if err != nil {
 			return astrov1.Deployment{}, err
 		}
 		// get a new deployment list
-		deployments, err = CoreGetDeployments(ws, "", platformCoreClient)
+		deployments, err = CoreGetDeployments(ws, "", astroV1Client)
 		if err != nil {
 			return astrov1.Deployment{}, err
 		}

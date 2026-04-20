@@ -166,7 +166,7 @@ var (
 )
 
 func TestDeployWithoutDagsDeploySuccess(t *testing.T) {
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
 		RuntimeID:      "",
@@ -182,13 +182,11 @@ func TestDeployWithoutDagsDeploySuccess(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
 
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(6)
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(5)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(5)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(5)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(6)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(5)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(5)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(5)
 
 	mockImageHandler := new(mocks.ImageHandler)
 	airflowImageHandler = func(image string) airflow.ImageHandler {
@@ -229,44 +227,44 @@ func TestDeployWithoutDagsDeploySuccess(t *testing.T) {
 	os.Stdin = r
 
 	defer testUtil.MockUserInput(t, "1")()
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.RuntimeID = "test-id"
 	deployInput.Pytest = "pytest"
 	deployInput.Prompt = false
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	// test custom image
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.ImageName = "custom-image"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	config.CFG.ProjectDeployment.SetProjectString("test-id")
 	// test both deploymentID and name used
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.DeploymentName = "test-name"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = ""
 	deployInput.WaitForStatus = true
 	sleepTime = 1
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.ErrorIs(t, err, deployment.ErrTimedOut)
 
-	mockCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 	mockImageHandler.AssertExpectations(t)
 	mockContainerHandler.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestDeployOnRemoteExecutionDeployment(t *testing.T) {
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
 		RuntimeID:      "",
@@ -282,13 +280,11 @@ func TestDeployOnRemoteExecutionDeployment(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
 
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseRemoteExecution, nil).Times(6)
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(5)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(5)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(5)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseRemoteExecution, nil).Times(6)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(5)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(5)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(5)
 
 	mockImageHandler := new(mocks.ImageHandler)
 	airflowImageHandler = func(image string) airflow.ImageHandler {
@@ -329,47 +325,47 @@ func TestDeployOnRemoteExecutionDeployment(t *testing.T) {
 	os.Stdin = r
 
 	defer testUtil.MockUserInput(t, "1")()
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.RuntimeID = "test-id"
 	deployInput.Pytest = "pytest"
 	deployInput.Prompt = false
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	// test custom image
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.ImageName = "custom-image"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	config.CFG.ProjectDeployment.SetProjectString("test-id")
 	// test both deploymentID and name used
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.DeploymentName = "test-name"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = ""
 	deployInput.WaitForStatus = true
 	sleepTime = 1
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.ErrorIs(t, err, deployment.ErrTimedOut)
 
-	mockCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 	mockImageHandler.AssertExpectations(t)
 	mockContainerHandler.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestDeployOnCiCdEnforcedDeployment(t *testing.T) {
 	os.Mkdir("./testfiles/dags", os.ModePerm)
 	path := "./testfiles/dags/test.py"
 	fileutil.WriteStringToFile(path, "testing")
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -389,24 +385,23 @@ func TestDeployOnCiCdEnforcedDeployment(t *testing.T) {
 		return false
 	}
 
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseCICD, nil).Twice()
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseCICD, nil).Twice()
 
 	defer testUtil.MockUserInput(t, "1")()
-	err := Deploy(deployInput, mockPlatformCoreClient, nil)
+	err := Deploy(deployInput, mockV1Client)
 	assert.Contains(t, err.Error(), "cannot deploy since ci/cd enforcement is enabled for the deployment test-deployment. Please use API Tokens instead")
 
 	defer os.RemoveAll("./testfiles/dags/")
 
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestDeployWithDagsDeploySuccess(t *testing.T) {
 	os.Mkdir("./testfiles/dags", os.ModePerm)
 	path := "./testfiles/dags/test.py"
 	fileutil.WriteStringToFile(path, "testing")
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -423,11 +418,11 @@ func TestDeployWithDagsDeploySuccess(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
 
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(9)
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(7)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(7)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(7)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(2)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(9)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(7)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(7)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(7)
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
@@ -472,37 +467,37 @@ func TestDeployWithDagsDeploySuccess(t *testing.T) {
 	os.Stdin = r
 
 	defer testUtil.MockUserInput(t, "1")()
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.RuntimeID = "test-id"
 	deployInput.Pytest = "pytest"
 	deployInput.Prompt = false
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	config.CFG.ProjectDeployment.SetProjectString("test-id")
 	// test both deploymentID and name used
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.DeploymentName = "test-name"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = "parse"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = parseAndPytest
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	// test custom image with dag deploy enabled
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.ImageName = "custom-image"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	os.Mkdir("./testfiles1/", os.ModePerm)
@@ -523,21 +518,20 @@ func TestDeployWithDagsDeploySuccess(t *testing.T) {
 		Dags:           false,
 	}
 	defer testUtil.MockUserInput(t, "1")()
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer os.RemoveAll("./testfiles1/")
 	defer os.RemoveAll("./testfiles/dags/")
 
-	mockCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 	mockImageHandler.AssertExpectations(t)
 	mockContainerHandler.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestDagsDeploySuccess(t *testing.T) {
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -554,18 +548,18 @@ func TestDagsDeploySuccess(t *testing.T) {
 	}
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(6)
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(12)
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(4)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(6)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(6)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(6)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(12)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(4)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(6)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(6)
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
 	}
 
 	defer testUtil.MockUserInput(t, "1")()
-	err := Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err := Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	// Test pytest with dags deploy
@@ -587,41 +581,40 @@ func TestDagsDeploySuccess(t *testing.T) {
 
 	defer testUtil.MockUserInput(t, "1")()
 	deployInput.Pytest = "parse"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "1")()
 	deployInput.Pytest = allTests
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "1")()
 	deployInput.Pytest = parseAndPytest
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 	// image deploy
 	defer testUtil.MockUserInput(t, "1")()
 	deployInput.Image = true
 
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "1")()
 	deployInput.Pytest = ""
 	deployInput.WaitForStatus = true
 	dagOnlyDeploySleepTime = 1
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.ErrorIs(t, err, deployment.ErrTimedOut)
 
 	defer os.RemoveAll("./testfiles/dags/")
 
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestImageOnlyDeploySuccess(t *testing.T) {
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -639,11 +632,11 @@ func TestImageOnlyDeploySuccess(t *testing.T) {
 	}
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(2)
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(1)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(1)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(1)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Once()
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(2)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(1)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(1)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(1)
 
 	// Test pytest with dags deploy
 	mockImageHandler := new(mocks.ImageHandler)
@@ -663,20 +656,19 @@ func TestImageOnlyDeploySuccess(t *testing.T) {
 	}
 
 	defer testUtil.MockUserInput(t, "1")()
-	err := Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err := Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer os.RemoveAll("./testfiles/dags/")
 
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestNoDagsDeploy(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("true")
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -684,9 +676,9 @@ func TestNoDagsDeploy(t *testing.T) {
 	err = ctx.SetContext()
 	assert.NoError(t, err)
 
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(1)
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(2)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(1)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(1)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(2)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(1)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -701,18 +693,17 @@ func TestNoDagsDeploy(t *testing.T) {
 		Dags:           true,
 	}
 	defer testUtil.MockUserInput(t, "1")()
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestNoDagsDeployForceSkipsPrompt(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("true")
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -720,9 +711,9 @@ func TestNoDagsDeployForceSkipsPrompt(t *testing.T) {
 	err = ctx.SetContext()
 	assert.NoError(t, err)
 
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil)
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
@@ -735,20 +726,19 @@ func TestNoDagsDeployForceSkipsPrompt(t *testing.T) {
 		Dags:      true,
 		Force:     true,
 	}
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer os.RemoveAll("./testfiles/dags/")
 
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestNoDagsImageDeployForceSkipsPrompt(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("true")
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -756,10 +746,10 @@ func TestNoDagsImageDeployForceSkipsPrompt(t *testing.T) {
 	err = ctx.SetContext()
 	assert.NoError(t, err)
 
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil)
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil)
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
@@ -782,18 +772,17 @@ func TestNoDagsImageDeployForceSkipsPrompt(t *testing.T) {
 		Dags:      false,
 		Force:     true,
 	}
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestDagsDeployFailed(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -807,13 +796,13 @@ func TestDagsDeployFailed(t *testing.T) {
 		WaitForStatus:  false,
 		Dags:           true,
 	}
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(3)
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(6)
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(2)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(3)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(3)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(6)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(2)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(3)
 
 	defer testUtil.MockUserInput(t, "y")()
-	err := Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err := Deploy(deployInput, mockV1Client)
 	assert.Equal(t, err.Error(), "DAG-only deploys are not enabled for this Deployment. Run 'astro deployment update test-deployment-id --dag-deploy enable' to enable DAG-only deploys")
 
 	mockImageHandler := new(mocks.ImageHandler)
@@ -832,16 +821,16 @@ func TestDagsDeployFailed(t *testing.T) {
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = "parse"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.Error(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = allTests
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.Error(t, err)
 
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestDeployFailure(t *testing.T) {
@@ -855,8 +844,7 @@ func TestDeployFailure(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	err := config.ResetCurrentContext()
 	assert.NoError(t, err)
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	deployInput := InputDeploy{
 		Path:           "./testfiles/",
@@ -872,14 +860,14 @@ func TestDeployFailure(t *testing.T) {
 	}
 
 	defer testUtil.MockUserInput(t, "y")()
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.EqualError(t, err, "no context set, have you authenticated to Astro or Astro Private Cloud? Run astro login and try again")
 
 	testUtil.InitTestConfig(testUtil.CloudPlatform)
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(3)
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(6)
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(1)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(2)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(3)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponse, nil).Times(6)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(1)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(2)
 
 	mockImageHandler := new(mocks.ImageHandler)
 	airflowImageHandler = func(image string) airflow.ImageHandler {
@@ -912,26 +900,26 @@ func TestDeployFailure(t *testing.T) {
 
 	defer testUtil.MockUserInput(t, "1")()
 	deployInput.RuntimeID = ""
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.ErrorIs(t, err, errDagsParseFailed)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.RuntimeID = deploymentID
 	deployInput.WsID = "invalid-workspace"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.WsID = ws
 	deployInput.EnvFile = "invalid-path"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.ErrorIs(t, err, envFileMissing)
 
-	mockCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 	mockImageHandler.AssertExpectations(t)
 
 	mockContainerHandler.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestDeployMonitoringDAGNonHosted(t *testing.T) {
@@ -949,8 +937,7 @@ func TestDeployMonitoringDAGNonHosted(t *testing.T) {
 	}
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -958,11 +945,11 @@ func TestDeployMonitoringDAGNonHosted(t *testing.T) {
 	err = ctx.SetContext()
 	assert.NoError(t, err)
 
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(3)
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(4)
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(8)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(4)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(4)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(3)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(4)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(8)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(4)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(4)
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		_, err = os.Stat("./testfiles/dags/astronomer_monitoring_dag.py")
@@ -971,7 +958,7 @@ func TestDeployMonitoringDAGNonHosted(t *testing.T) {
 	}
 
 	defer testUtil.MockUserInput(t, "y")()
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	// Test pytest with dags deploy
@@ -993,23 +980,23 @@ func TestDeployMonitoringDAGNonHosted(t *testing.T) {
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = "parse"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = allTests
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = parseAndPytest
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer os.RemoveAll("./testfiles/dags/")
 
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestDeployNoMonitoringDAGHosted(t *testing.T) {
@@ -1032,8 +1019,7 @@ func TestDeployNoMonitoringDAGHosted(t *testing.T) {
 	}
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	config.CFG.ShowWarnings.SetHomeString("false")
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	ctx, err := config.GetCurrentContext()
 	assert.NoError(t, err)
@@ -1041,11 +1027,11 @@ func TestDeployNoMonitoringDAGHosted(t *testing.T) {
 	err = ctx.SetContext()
 	assert.NoError(t, err)
 
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(3)
-	mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(4)
-	mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(8)
-	mockPlatformCoreClient.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(4)
-	mockPlatformCoreClient.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(4)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, nil).Times(3)
+	mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&mockListDeploymentsResponse, nil).Times(4)
+	mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&deploymentResponseDags, nil).Times(8)
+	mockV1Client.On("CreateDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&createDeployResponse, nil).Times(4)
+	mockV1Client.On("FinalizeDeployWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&finalizeDeployResponse, nil).Times(4)
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		_, err = os.Stat("./testfiles/dags/astronomer_monitoring_dag.py")
@@ -1054,7 +1040,7 @@ func TestDeployNoMonitoringDAGHosted(t *testing.T) {
 	}
 
 	defer testUtil.MockUserInput(t, "y")()
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	// Test pytest with dags deploy
@@ -1076,38 +1062,37 @@ func TestDeployNoMonitoringDAGHosted(t *testing.T) {
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = "parse"
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = allTests
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer testUtil.MockUserInput(t, "y")()
 	deployInput.Pytest = parseAndPytest
-	err = Deploy(deployInput, mockPlatformCoreClient, mockCoreClient)
+	err = Deploy(deployInput, mockV1Client)
 	assert.NoError(t, err)
 
 	defer os.RemoveAll("./testfiles/dags/")
 
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 }
 
 func TestBuildImageFailure(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	mockImageHandler := new(mocks.ImageHandler)
-	mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-	mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+	mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 	// image build failure
 	airflowImageHandler = func(image string) airflow.ImageHandler {
 		mockImageHandler.On("Build", mock.Anything, mock.Anything, mock.Anything).Return(errMock).Once()
 		return mockImageHandler
 	}
-	_, err := buildImage("./testfiles/", "4.2.5", "", "", "", "", false, false, mockPlatformCoreClient)
+	_, err := buildImage("./testfiles/", "4.2.5", "", "", "", "", false, false, mockV1Client)
 	assert.ErrorIs(t, err, errMock)
 
 	airflowImageHandler = func(image string) airflow.ImageHandler {
@@ -1118,17 +1103,17 @@ func TestBuildImageFailure(t *testing.T) {
 
 	// dockerfile parsing error
 	dockerfile = "Dockerfile.invalid"
-	_, err = buildImage("./testfiles/", "4.2.5", "", "", "", "", false, false, mockPlatformCoreClient)
+	_, err = buildImage("./testfiles/", "4.2.5", "", "", "", "", false, false, mockV1Client)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to parse dockerfile")
 
 	// failed to get runtime releases
 	dockerfile = "Dockerfile"
-	mockPlatformCoreClient.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, errMock).Once()
-	_, err = buildImage("./testfiles/", "4.2.5", "", "", "", "", false, false, mockPlatformCoreClient)
+	mockV1Client.On("GetDeploymentOptionsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&getDeploymentOptionsResponse, errMock).Once()
+	_, err = buildImage("./testfiles/", "4.2.5", "", "", "", "", false, false, mockV1Client)
 	assert.ErrorIs(t, err, errMock)
-	mockCoreClient.AssertExpectations(t)
-	mockPlatformCoreClient.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
+	mockV1Client.AssertExpectations(t)
 	mockImageHandler.AssertExpectations(t)
 }
 
@@ -1991,9 +1976,9 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
-		err = validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err = validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to get current context")
 	})
@@ -2006,15 +1991,15 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock GetDeploymentWithResponse to return an error
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
 			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 500},
 			}, nil)
 
-		err := validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err := validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to get deployment information")
 	})
@@ -2027,11 +2012,11 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock successful deployment response
 		runtimeVersion := "3.0.0"
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
 			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
 				JSON200: &astrov1.Deployment{
@@ -2043,7 +2028,7 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 				},
 			}, nil)
 
-		err := validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err := validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "Dockerfile.client is required for client image runtime version validation")
 	})
@@ -2063,11 +2048,11 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock successful deployment response
 		runtimeVersion := "3.0.0"
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
 			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
 				JSON200: &astrov1.Deployment{
@@ -2079,7 +2064,7 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 				},
 			}, nil)
 
-		err = validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err = validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to parse Dockerfile.client")
 	})
@@ -2097,11 +2082,11 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock successful deployment response
 		runtimeVersion := "3.0.0"
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
 			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
 				JSON200: &astrov1.Deployment{
@@ -2113,7 +2098,7 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 				},
 			}, nil)
 
-		err = validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err = validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to find base image in Dockerfile.client")
 	})
@@ -2132,11 +2117,11 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock successful deployment response
 		runtimeVersion := "3.0.0"
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
 			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
 				JSON200: &astrov1.Deployment{
@@ -2149,7 +2134,7 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			}, nil)
 
 		// Should error when version extraction fails
-		err = validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err = validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to extract runtime version from client image")
 	})
@@ -2168,11 +2153,11 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock deployment with older runtime version
 		runtimeVersion := "3.0.0"
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
 			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
 				JSON200: &astrov1.Deployment{
@@ -2184,7 +2169,7 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 				},
 			}, nil)
 
-		err = validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err = validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "client image runtime version validation failed")
 		assert.Contains(t, err.Error(), "4.0-1")
@@ -2205,11 +2190,11 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock deployment with newer runtime version
 		runtimeVersion := "3.0-7"
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
 			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
 				JSON200: &astrov1.Deployment{
@@ -2221,7 +2206,7 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 				},
 			}, nil)
 
-		err = validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err = validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.NoError(t, err)
 	})
 
@@ -2239,11 +2224,11 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 			DeploymentID: "test-deployment-id",
 		}
 
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 
 		// Mock deployment with exact same runtime version
 		runtimeVersion := "3.0-1"
-		mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
+		mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, "test-deployment-id").Return(
 			&astrov1.GetDeploymentResponse{
 				HTTPResponse: &http.Response{StatusCode: 200},
 				JSON200: &astrov1.Deployment{
@@ -2255,7 +2240,7 @@ func TestValidateClientImageRuntimeVersion(t *testing.T) {
 				},
 			}, nil)
 
-		err = validateClientImageRuntimeVersion(deployInput, mockPlatformCoreClient)
+		err = validateClientImageRuntimeVersion(deployInput, mockV1Client)
 		assert.NoError(t, err)
 	})
 }

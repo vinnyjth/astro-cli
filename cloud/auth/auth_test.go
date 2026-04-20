@@ -454,128 +454,118 @@ func TestSwitchToLastUsedWorkspace(t *testing.T) {
 func TestCheckUserSession(t *testing.T) {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 	t.Run("success", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 		ctx := config.Context{Domain: "test-domain"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 		assert.NoError(t, err)
 	})
 
 	t.Run("no organization found", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponseEmpty, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponseEmpty, nil).Once()
 		ctx := config.Context{Domain: "test-domain"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.Contains(t, err.Error(), "Please contact your Astro Organization Owner to be invited to the organization")
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("list organization network error", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(nil, errNetwork).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(nil, errNetwork).Once()
 		ctx := config.Context{Domain: "test-domain"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.Contains(t, err.Error(), "network error")
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("self user network error", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(nil, errNetwork).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(nil, errNetwork).Once()
 		ctx := config.Context{Domain: "test-domain"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.Contains(t, err.Error(), "network error")
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("self user failure", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfErrorResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfErrorResponse, nil).Once()
 		ctx := config.Context{Domain: "test-domain"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.Contains(t, err.Error(), "failed to fetch self user")
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("set context failure", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 		ctx := config.Context{}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.ErrorIs(t, err, config.ErrCtxConfigErr)
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("list workspace failure", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errMock).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errMock).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 		ctx := config.Context{Domain: "test-domain"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.ErrorIs(t, err, errMock)
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("success with more than one workspace", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 
 		ctx := config.Context{Domain: "test-domain", LastUsedWorkspace: "workspace-id", Organization: "test-org-id"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.NoError(t, err)
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("success with workspace switch", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
 		ctx := config.Context{Domain: "test-domain", Organization: "test-org-id"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.NoError(t, err)
-		mockPlatformCoreClient.AssertExpectations(t)
-		mockCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("success but with workspace switch failure", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
 		workspace2 := astrov1.Workspace{
 			Name:        "test-workspace-2",
 			Description: &description,
@@ -597,31 +587,30 @@ func TestCheckUserSession(t *testing.T) {
 				Workspaces: workspaces,
 			},
 		}
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&tempListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errMock).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&tempListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(nil, errMock).Once()
 		ctx := config.Context{Domain: "test-domain", Organization: "test-org-id"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("success with identity first auth flow", func(t *testing.T) {
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 		// context org  "test-org-id-2" takes precedence over the getSelf org "test-org-id"
 		ctx := config.Context{Domain: "test-domain", Organization: "test-org-id-2"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("set default org product", func(t *testing.T) {
@@ -638,16 +627,15 @@ func TestCheckUserSession(t *testing.T) {
 				},
 			},
 		}
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 		ctx := config.Context{Domain: "test-domain"}
 		buf := new(bytes.Buffer)
-		err := CheckUserSession(&ctx, mockCoreClient, mockPlatformCoreClient, buf)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		err := CheckUserSession(&ctx, mockV1Client, buf)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 		assert.NoError(t, err)
 	})
 }
@@ -671,15 +659,14 @@ func TestLogin(t *testing.T) {
 		}
 		authenticator = Authenticator{userInfoRequester, tokenRequester, callbackHandler}
 
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		err := Login("astronomer.io", "", mockCoreClient, mockPlatformCoreClient, os.Stdout, false)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		err := Login("astronomer.io", "", mockV1Client, os.Stdout, false)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 	t.Run("can login to a pr preview environment successfully", func(t *testing.T) {
 		testUtil.InitTestConfig(testUtil.CloudPrPreview)
@@ -713,16 +700,15 @@ func TestLogin(t *testing.T) {
 			return nil
 		}
 		authenticator = Authenticator{userInfoRequester, tokenRequester, callbackHandler}
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 
-		err = Login("pr5723.cloud.astronomer-dev.io", "", mockCoreClient, mockPlatformCoreClient, os.Stdout, false)
+		err = Login("pr5723.cloud.astronomer-dev.io", "", mockV1Client, os.Stdout, false)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("oauth token success", func(t *testing.T) {
@@ -742,20 +728,19 @@ func TestLogin(t *testing.T) {
 		}
 		authenticator = Authenticator{userInfoRequester, tokenRequester, callbackHandler}
 
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 
-		err := Login("astronomer.io", "OAuth Token", mockCoreClient, mockPlatformCoreClient, os.Stdout, false)
+		err := Login("astronomer.io", "OAuth Token", mockV1Client, os.Stdout, false)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("invalid domain", func(t *testing.T) {
-		err := Login("fail.astronomer.io", "", nil, nil, os.Stdout, false)
+		err := Login("fail.astronomer.io", "", nil, os.Stdout, false)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "Invalid domain.")
 	})
@@ -765,7 +750,7 @@ func TestLogin(t *testing.T) {
 			return "", errMock
 		}
 		authenticator = Authenticator{callbackHandler: callbackHandler}
-		err := Login("cloud.astronomer.io", "", nil, nil, os.Stdout, false)
+		err := Login("cloud.astronomer.io", "", nil, os.Stdout, false)
 		assert.ErrorIs(t, err, errMock)
 	})
 
@@ -786,24 +771,22 @@ func TestLogin(t *testing.T) {
 		}
 		authenticator = Authenticator{userInfoRequester, tokenRequester, callbackHandler}
 
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfErrorResponse, nil).Once()
-		err := Login("", "", mockCoreClient, mockPlatformCoreClient, os.Stdout, false)
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfErrorResponse, nil).Once()
+		err := Login("", "", mockV1Client, os.Stdout, false)
 		assert.Contains(t, err.Error(), "failed to fetch self user")
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("initial login with empty config file", func(t *testing.T) {
 		// initialize empty config
 		testUtil.InitTestConfig(testUtil.Initial)
 		// initialize the mock client
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 		// initialize the test authenticator
 		mockUserInfo := UserInfo{Email: "test@astronomer.test"}
 		userInfoRequester := func(authConfig Config, accessToken string) (UserInfo, error) {
@@ -823,21 +806,20 @@ func TestLogin(t *testing.T) {
 		// initialize stdin with user email input
 		defer testUtil.MockUserInput(t, "test.user@astronomer.io")()
 		// do the test
-		err = Login("astronomer.io", "", mockCoreClient, mockPlatformCoreClient, os.Stdout, true)
+		err = Login("astronomer.io", "", mockV1Client, os.Stdout, true)
 		assert.NoError(t, err)
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 
 	t.Run("domain doesn't match current context", func(t *testing.T) {
 		// initialize empty config
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		// initialize the mock client
-		mockCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockPlatformCoreClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockCoreClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-		mockCoreClient.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
-		mockPlatformCoreClient.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
+		mockV1Client := new(astrov1_mocks.ClientWithResponsesInterface)
+		mockV1Client.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
+		mockV1Client.On("GetSelfUserWithResponse", mock.Anything, mock.Anything).Return(&mockGetSelfResponse, nil).Once()
+		mockV1Client.On("ListOrganizationsWithResponse", mock.Anything, &astrov1.ListOrganizationsParams{}).Return(&mockOrganizationsResponse, nil).Once()
 		// initialize the test authenticator
 		mockUserInfo := UserInfo{Email: "test@astronomer.test"}
 		userInfoRequester := func(authConfig Config, accessToken string) (UserInfo, error) {
@@ -856,7 +838,7 @@ func TestLogin(t *testing.T) {
 		}
 		// initialize user input with email
 		defer testUtil.MockUserInput(t, "test.user@astronomer.io")()
-		err := Login("astronomer.io", "", mockCoreClient, mockPlatformCoreClient, os.Stdout, true)
+		err := Login("astronomer.io", "", mockV1Client, os.Stdout, true)
 		assert.NoError(t, err)
 		// assert that everything got set in the right spot
 		domainContext, err := context.GetContext("astronomer.io")
@@ -865,8 +847,8 @@ func TestLogin(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, domainContext.Token, "Bearer access_token")
 		assert.Equal(t, currentContext.Token, "token")
-		mockCoreClient.AssertExpectations(t)
-		mockPlatformCoreClient.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
+		mockV1Client.AssertExpectations(t)
 	})
 }
 

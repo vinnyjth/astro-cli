@@ -26,7 +26,7 @@ func TestDeployImage(t *testing.T) {
 		return nil
 	}
 
-	DeployImage = func(deployInput cloud.InputDeploy, platformCoreClient astrov1.CoreClient, coreClient astrov1.CoreClient) error {
+	DeployImage = func(deployInput cloud.InputDeploy, astroV1Client astrov1.CoreClient) error {
 		return nil
 	}
 

@@ -23,14 +23,12 @@ import (
 
 type BundleSuite struct {
 	suite.Suite
-	mockPlatformCoreClient *astrov1_mocks.ClientWithResponsesInterface
-	mockCoreClient         *astrov1_mocks.ClientWithResponsesInterface
+	mockV1Client *astrov1_mocks.ClientWithResponsesInterface
 }
 
 func (s *BundleSuite) SetupTest() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
-	s.mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
-	s.mockCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
+	s.mockV1Client = new(astrov1_mocks.ClientWithResponsesInterface)
 }
 
 func TestBundles(t *testing.T) {
@@ -48,16 +46,16 @@ func (s *BundleSuite) TestBundleDeploy_Success() {
 	require.NoError(s.T(), os.Mkdir(testBundlePath, 0o755))
 
 	input := &DeployBundleInput{
-		BundlePath:         testBundlePath,
-		MountPath:          "test-mount-path",
-		DeploymentID:       "test-deployment-id",
-		BundleType:         "test-bundle-type",
-		Description:        "test-description",
-		PlatformCoreClient: s.mockPlatformCoreClient,
-		CoreClient:         s.mockCoreClient,
+		BundlePath:    testBundlePath,
+		MountPath:     "test-mount-path",
+		DeploymentID:  "test-deployment-id",
+		BundleType:    "test-bundle-type",
+		Description:   "test-description",
+		AstroV1Client: s.mockV1Client,
+		CoreClient:    s.mockV1Client,
 	}
 
-	mockGetDeployment(s.mockPlatformCoreClient, true, true)
+	mockGetDeployment(s.mockV1Client, true, true)
 
 	expectedDeploy := &astrov1.CreateDeployRequest{
 		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
@@ -65,8 +63,8 @@ func (s *BundleSuite) TestBundleDeploy_Success() {
 		BundleMountPath: &input.MountPath,
 		Description:     &input.Description,
 	}
-	mockCreateDeploy(s.mockCoreClient, "http://bundle-upload-url", expectedDeploy)
-	mockUpdateDeploy(s.mockCoreClient, "version-id")
+	mockCreateDeploy(s.mockV1Client, "http://bundle-upload-url", expectedDeploy)
+	mockUpdateDeploy(s.mockV1Client, "version-id")
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
@@ -75,8 +73,8 @@ func (s *BundleSuite) TestBundleDeploy_Success() {
 	err := DeployBundle(input)
 	assert.NoError(s.T(), err)
 
-	s.mockCoreClient.AssertExpectations(s.T())
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
 }
 
 func (s *BundleSuite) TestBundleDeploy_CiCdIncompatible() {
@@ -85,33 +83,33 @@ func (s *BundleSuite) TestBundleDeploy_CiCdIncompatible() {
 	}
 
 	input := &DeployBundleInput{
-		DeploymentID:       "test-deployment-id",
-		PlatformCoreClient: s.mockPlatformCoreClient,
-		CoreClient:         s.mockCoreClient,
+		DeploymentID:  "test-deployment-id",
+		AstroV1Client: s.mockV1Client,
+		CoreClient:    s.mockV1Client,
 	}
 
-	mockGetDeployment(s.mockPlatformCoreClient, true, true)
+	mockGetDeployment(s.mockV1Client, true, true)
 
 	err := DeployBundle(input)
 	assert.Error(s.T(), err)
 
-	s.mockCoreClient.AssertExpectations(s.T())
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
 }
 
 func (s *BundleSuite) TestBundleDeploy_DagDeployDisabled() {
 	input := &DeployBundleInput{
-		PlatformCoreClient: s.mockPlatformCoreClient,
-		CoreClient:         s.mockCoreClient,
+		AstroV1Client: s.mockV1Client,
+		CoreClient:    s.mockV1Client,
 	}
 
-	mockGetDeployment(s.mockPlatformCoreClient, false, false)
+	mockGetDeployment(s.mockV1Client, false, false)
 
 	err := DeployBundle(input)
 	assert.Error(s.T(), err)
 
-	s.mockCoreClient.AssertExpectations(s.T())
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
 }
 
 func (s *BundleSuite) TestBundleDeploy_GitMetadataRetrieved() {
@@ -120,12 +118,12 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataRetrieved() {
 	defer os.RemoveAll(gitPath)
 
 	input := &DeployBundleInput{
-		BundlePath:         gitPath,
-		PlatformCoreClient: s.mockPlatformCoreClient,
-		CoreClient:         s.mockCoreClient,
+		BundlePath:    gitPath,
+		AstroV1Client: s.mockV1Client,
+		CoreClient:    s.mockV1Client,
 	}
 
-	mockGetDeployment(s.mockPlatformCoreClient, true, false)
+	mockGetDeployment(s.mockV1Client, true, false)
 
 	expectedDescription := strings.Repeat("a", git.MaxCommitMessageLineLength)
 	expectedDeploy := &astrov1.CreateDeployRequest{
@@ -134,8 +132,8 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataRetrieved() {
 		BundleMountPath: &input.MountPath,
 		Description:     &expectedDescription,
 	}
-	mockCreateDeploy(s.mockCoreClient, "http://bundle-upload-url", expectedDeploy)
-	mockUpdateDeploy(s.mockCoreClient, "version-id")
+	mockCreateDeploy(s.mockV1Client, "http://bundle-upload-url", expectedDeploy)
+	mockUpdateDeploy(s.mockV1Client, "version-id")
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
@@ -144,8 +142,8 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataRetrieved() {
 	err := DeployBundle(input)
 	assert.NoError(s.T(), err)
 
-	s.mockCoreClient.AssertExpectations(s.T())
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
 }
 
 func (s *BundleSuite) TestBundleDeploy_GitHasUncommittedChanges() {
@@ -153,12 +151,12 @@ func (s *BundleSuite) TestBundleDeploy_GitHasUncommittedChanges() {
 	defer os.RemoveAll(gitPath)
 
 	input := &DeployBundleInput{
-		BundlePath:         gitPath,
-		PlatformCoreClient: s.mockPlatformCoreClient,
-		CoreClient:         s.mockCoreClient,
+		BundlePath:    gitPath,
+		AstroV1Client: s.mockV1Client,
+		CoreClient:    s.mockV1Client,
 	}
 
-	mockGetDeployment(s.mockPlatformCoreClient, true, false)
+	mockGetDeployment(s.mockV1Client, true, false)
 
 	expectedDeploy := &astrov1.CreateDeployRequest{
 		Type:            astrov1.CreateDeployRequestTypeBUNDLE,
@@ -166,8 +164,8 @@ func (s *BundleSuite) TestBundleDeploy_GitHasUncommittedChanges() {
 		BundleMountPath: &input.MountPath,
 		Description:     &input.Description,
 	}
-	mockCreateDeploy(s.mockCoreClient, "http://bundle-upload-url", expectedDeploy)
-	mockUpdateDeploy(s.mockCoreClient, "version-id")
+	mockCreateDeploy(s.mockV1Client, "http://bundle-upload-url", expectedDeploy)
+	mockUpdateDeploy(s.mockV1Client, "version-id")
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
@@ -176,8 +174,8 @@ func (s *BundleSuite) TestBundleDeploy_GitHasUncommittedChanges() {
 	err := DeployBundle(input)
 	assert.NoError(s.T(), err)
 
-	s.mockCoreClient.AssertExpectations(s.T())
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
 }
 
 func (s *BundleSuite) TestBundleDeploy_GitMetadataDisabledViaConfig() {
@@ -191,12 +189,12 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataDisabledViaConfig() {
 	defer config.CFG.DeployGitMetadata.SetHomeString("true") // Reset after test
 
 	input := &DeployBundleInput{
-		BundlePath:         gitPath,
-		PlatformCoreClient: s.mockPlatformCoreClient,
-		CoreClient:         s.mockCoreClient,
+		BundlePath:    gitPath,
+		AstroV1Client: s.mockV1Client,
+		CoreClient:    s.mockV1Client,
 	}
 
-	mockGetDeployment(s.mockPlatformCoreClient, true, false)
+	mockGetDeployment(s.mockV1Client, true, false)
 
 	// Expect deploy request WITHOUT git metadata
 	expectedDeploy := &astrov1.CreateDeployRequest{
@@ -205,8 +203,8 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataDisabledViaConfig() {
 		BundleMountPath: &input.MountPath,
 		Description:     &input.Description,
 	}
-	mockCreateDeploy(s.mockCoreClient, "http://bundle-upload-url", expectedDeploy)
-	mockUpdateDeploy(s.mockCoreClient, "version-id")
+	mockCreateDeploy(s.mockV1Client, "http://bundle-upload-url", expectedDeploy)
+	mockUpdateDeploy(s.mockV1Client, "version-id")
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
@@ -215,19 +213,19 @@ func (s *BundleSuite) TestBundleDeploy_GitMetadataDisabledViaConfig() {
 	err = DeployBundle(input)
 	assert.NoError(s.T(), err)
 
-	s.mockCoreClient.AssertExpectations(s.T())
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
 }
 
 func (s *BundleSuite) TestBundleDeploy_BundleUploadUrlMissing() {
 	input := &DeployBundleInput{
-		PlatformCoreClient: s.mockPlatformCoreClient,
-		CoreClient:         s.mockCoreClient,
+		AstroV1Client: s.mockV1Client,
+		CoreClient:    s.mockV1Client,
 	}
 
-	mockGetDeployment(s.mockPlatformCoreClient, true, false)
+	mockGetDeployment(s.mockV1Client, true, false)
 
-	mockCreateDeploy(s.mockCoreClient, "", nil)
+	mockCreateDeploy(s.mockV1Client, "", nil)
 
 	azureUploader = func(sasLink string, file io.Reader) (string, error) {
 		return "version-id", nil
@@ -236,26 +234,26 @@ func (s *BundleSuite) TestBundleDeploy_BundleUploadUrlMissing() {
 	err := DeployBundle(input)
 	assert.Error(s.T(), err)
 
-	s.mockCoreClient.AssertExpectations(s.T())
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
 }
 
 func (s *BundleSuite) TestBundleDelete_Success() {
 	input := &DeleteBundleInput{
-		DeploymentID:       "test-deployment-id",
-		MountPath:          "test-mount-path",
-		PlatformCoreClient: s.mockPlatformCoreClient,
-		CoreClient:         s.mockCoreClient,
+		DeploymentID:  "test-deployment-id",
+		MountPath:     "test-mount-path",
+		AstroV1Client: s.mockV1Client,
+		CoreClient:    s.mockV1Client,
 	}
 
-	mockCreateDeploy(s.mockCoreClient, "", nil)
-	mockUpdateDeploy(s.mockCoreClient, "")
+	mockCreateDeploy(s.mockV1Client, "", nil)
+	mockUpdateDeploy(s.mockV1Client, "")
 
 	err := DeleteBundle(input)
 	assert.NoError(s.T(), err)
 
-	s.mockCoreClient.AssertExpectations(s.T())
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
+	s.mockV1Client.AssertExpectations(s.T())
 }
 
 func (s *BundleSuite) TestValidateBundleSymlinks() {

@@ -11,18 +11,14 @@ import (
 )
 
 var (
-	astroCoreClient     astrov1.CoreClient
-	astroCoreIamClient  astrov1.CoreClient
-	platformCoreClient  astrov1.CoreClient
+	astroV1Client       astrov1.CoreClient
 	astroV1Alpha1Client astrov1alpha1.CoreClient
 	airflowAPIClient    airflow.Client
 )
 
 // AddCmds adds all the command initialized in this package for the cmd package to import
-func AddCmds(astroPlatformCoreClient, coreClient astrov1.CoreClient, airflowClient airflow.Client, iamCoreClient astrov1.CoreClient, v1Alpha1Client astrov1alpha1.CoreClient, out io.Writer) []*cobra.Command {
-	astroCoreClient = coreClient
-	platformCoreClient = astroPlatformCoreClient
-	astroCoreIamClient = iamCoreClient
+func AddCmds(v1Client astrov1.CoreClient, airflowClient airflow.Client, v1Alpha1Client astrov1alpha1.CoreClient, out io.Writer) []*cobra.Command {
+	astroV1Client = v1Client
 	astroV1Alpha1Client = v1Alpha1Client
 	airflowAPIClient = airflowClient
 	return []*cobra.Command{

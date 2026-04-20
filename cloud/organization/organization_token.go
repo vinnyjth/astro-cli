@@ -97,7 +97,7 @@ func replaceOrgRole(existing []astrov1.ApiTokenRole, orgID, role string) []astro
 	return upsertRole(existing, astrov1.ApiTokenRoleEntityTypeORGANIZATION, orgID, role)
 }
 
-func AddOrgTokenToWorkspace(id, name, role, workspaceID string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func AddOrgTokenToWorkspace(id, name, role, workspaceID string, out io.Writer, client astrov1.CoreClient) error {
 	if err := user.IsWorkspaceRoleValid(role); err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func AddOrgTokenToWorkspace(id, name, role, workspaceID string, out io.Writer, c
 	if workspaceID == "" {
 		workspaceID = ctx.Workspace
 	}
-	token, err := GetTokenFromInputOrUser(id, name, ctx.Organization, client, iamClient)
+	token, err := GetTokenFromInputOrUser(id, name, ctx.Organization, client)
 	if err != nil {
 		return err
 	}
@@ -285,7 +285,7 @@ func getTokenByID(id, orgID string, client astrov1.CoreClient) (token astrov1.Ap
 	return *resp.JSON200, nil
 }
 
-func GetTokenFromInputOrUser(id, name, organization string, client, iamClient astrov1.CoreClient) (token astrov1.ApiToken, err error) {
+func GetTokenFromInputOrUser(id, name, organization string, client astrov1.CoreClient) (token astrov1.ApiToken, err error) {
 	if id == "" {
 		tokens, err := listOrgScopedAPITokens(client)
 		if err != nil {
@@ -295,12 +295,12 @@ func GetTokenFromInputOrUser(id, name, organization string, client, iamClient as
 		if err != nil {
 			return token, err
 		}
-		token, err = getTokenByID(tokenFromList.Id, organization, iamClient)
+		token, err = getTokenByID(tokenFromList.Id, organization, client)
 		if err != nil {
 			return token, err
 		}
 	} else {
-		token, err = getTokenByID(id, organization, iamClient)
+		token, err = getTokenByID(id, organization, client)
 		if err != nil {
 			return token, err
 		}
@@ -312,12 +312,12 @@ func GetTokenFromInputOrUser(id, name, organization string, client, iamClient as
 }
 
 // ListTokenRoles lists all roles for a given Organization token.
-func ListTokenRoles(id string, client, iamClient astrov1.CoreClient, out io.Writer) (err error) {
+func ListTokenRoles(id string, client astrov1.CoreClient, out io.Writer) (err error) {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
 	}
-	apiToken, err := GetTokenFromInputOrUser(id, "", ctx.Organization, client, iamClient)
+	apiToken, err := GetTokenFromInputOrUser(id, "", ctx.Organization, client)
 	if err != nil {
 		return err
 	}
@@ -377,12 +377,12 @@ func CreateToken(name, description, role string, expiration int, cleanOutput boo
 
 // UpdateToken updates an Organization-scoped API token. Name/description are updated via
 // UpdateApiToken; a role change is written via UpdateApiTokenRoles (full role-set replacement).
-func UpdateToken(id, name, newName, description, role string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func UpdateToken(id, name, newName, description, role string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
 	}
-	token, err := GetTokenFromInputOrUser(id, name, ctx.Organization, client, iamClient)
+	token, err := GetTokenFromInputOrUser(id, name, ctx.Organization, client)
 	if err != nil {
 		return err
 	}
@@ -427,12 +427,12 @@ func UpdateToken(id, name, newName, description, role string, out io.Writer, cli
 }
 
 // RotateToken rotates the secret for an Organization API token.
-func RotateToken(id, name string, cleanOutput, force bool, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func RotateToken(id, name string, cleanOutput, force bool, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
 	}
-	token, err := GetTokenFromInputOrUser(id, name, ctx.Organization, client, iamClient)
+	token, err := GetTokenFromInputOrUser(id, name, ctx.Organization, client)
 	if err != nil {
 		return err
 	}
@@ -472,12 +472,12 @@ func RotateToken(id, name string, cleanOutput, force bool, out io.Writer, client
 
 // DeleteToken deletes an Organization-scoped API token or removes a non-org token's association
 // from the Organization.
-func DeleteToken(id, name string, force bool, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func DeleteToken(id, name string, force bool, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
 	}
-	token, err := GetTokenFromInputOrUser(id, name, ctx.Organization, client, iamClient)
+	token, err := GetTokenFromInputOrUser(id, name, ctx.Organization, client)
 	if err != nil {
 		return err
 	}

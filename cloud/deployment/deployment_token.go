@@ -178,7 +178,7 @@ func CreateToken(name, description, role, deploymentID string, expiration int, c
 }
 
 // UpdateToken updates a Deployment-scoped API token's name/description and optionally its deployment role.
-func UpdateToken(id, name, newName, description, role, deploymentID string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func UpdateToken(id, name, newName, description, role, deploymentID string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
@@ -186,7 +186,7 @@ func UpdateToken(id, name, newName, description, role, deploymentID string, out 
 	organizationID := ctx.Organization
 	tokenTypes := []DeploymentTokenType{DeploymentTokenTypeDEPLOYMENT}
 
-	token, err := GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID, &tokenTypes, client, iamClient)
+	token, err := GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID, &tokenTypes, client)
 	if err != nil {
 		return err
 	}
@@ -237,7 +237,7 @@ func UpdateToken(id, name, newName, description, role, deploymentID string, out 
 }
 
 // RotateToken rotates the secret for a Deployment-scoped API token.
-func RotateToken(id, name, deploymentID string, cleanOutput, force bool, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func RotateToken(id, name, deploymentID string, cleanOutput, force bool, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
@@ -245,7 +245,7 @@ func RotateToken(id, name, deploymentID string, cleanOutput, force bool, out io.
 	organizationID := ctx.Organization
 	tokenTypes := []DeploymentTokenType{DeploymentTokenTypeDEPLOYMENT}
 
-	token, err := GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID, &tokenTypes, client, iamClient)
+	token, err := GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID, &tokenTypes, client)
 	if err != nil {
 		return err
 	}
@@ -284,13 +284,13 @@ func RotateToken(id, name, deploymentID string, cleanOutput, force bool, out io.
 }
 
 // DeleteToken deletes a Deployment-scoped token or detaches a non-deployment token from the deployment.
-func DeleteToken(id, name, deploymentID string, force bool, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func DeleteToken(id, name, deploymentID string, force bool, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
 	}
 	organizationID := ctx.Organization
-	token, err := GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID, nil, client, iamClient)
+	token, err := GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID, nil, client)
 	if err != nil {
 		return err
 	}
@@ -491,7 +491,7 @@ func getTokenByID(id, orgID string, client astrov1.CoreClient) (token astrov1.Ap
 	return *resp.JSON200, nil
 }
 
-func GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID string, tokenTypes *[]DeploymentTokenType, client, iamClient astrov1.CoreClient) (token astrov1.ApiToken, err error) {
+func GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID string, tokenTypes *[]DeploymentTokenType, client astrov1.CoreClient) (token astrov1.ApiToken, err error) {
 	if id == "" {
 		tokens, err := getDeploymentTokens(deploymentID, tokenTypes, client)
 		if err != nil {
@@ -501,12 +501,12 @@ func GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID st
 		if err != nil {
 			return token, err
 		}
-		token, err = getTokenByID(tokenFromList.Id, organizationID, iamClient)
+		token, err = getTokenByID(tokenFromList.Id, organizationID, client)
 		if err != nil {
 			return token, err
 		}
 	} else {
-		token, err = getTokenByID(id, organizationID, iamClient)
+		token, err = getTokenByID(id, organizationID, client)
 		if err != nil {
 			return token, err
 		}
@@ -524,14 +524,14 @@ func GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID st
 }
 
 // RemoveOrgTokenDeploymentRole removes the deployment-scope role from an Organization token.
-func RemoveOrgTokenDeploymentRole(id, name, deploymentID string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func RemoveOrgTokenDeploymentRole(id, name, deploymentID string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
 	}
 	organizationID := ctx.Organization
 	tokenTypes := []DeploymentTokenType{DeploymentTokenTypeORGANIZATION}
-	token, err := GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID, &tokenTypes, client, iamClient)
+	token, err := GetDeploymentTokenFromInputOrUser(id, name, deploymentID, organizationID, &tokenTypes, client)
 	if err != nil {
 		return err
 	}
@@ -548,14 +548,14 @@ func RemoveOrgTokenDeploymentRole(id, name, deploymentID string, out io.Writer, 
 }
 
 // RemoveWorkspaceTokenDeploymentRole removes the deployment-scope role from a Workspace token.
-func RemoveWorkspaceTokenDeploymentRole(id, name, workspaceID, deploymentID string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func RemoveWorkspaceTokenDeploymentRole(id, name, workspaceID, deploymentID string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
 	}
 	organizationID := ctx.Organization
 	wsTypes := []workspaceService.TokenType{workspaceService.TokenTypeWORKSPACE}
-	token, err := workspaceService.GetTokenFromInputOrUser(id, name, workspaceID, organizationID, &wsTypes, client, iamClient)
+	token, err := workspaceService.GetTokenFromInputOrUser(id, name, workspaceID, organizationID, &wsTypes, client)
 	if err != nil {
 		return err
 	}
@@ -572,7 +572,7 @@ func RemoveWorkspaceTokenDeploymentRole(id, name, workspaceID, deploymentID stri
 }
 
 // UpsertWorkspaceTokenDeploymentRole adds/updates a deployment-scope role on a Workspace token.
-func UpsertWorkspaceTokenDeploymentRole(id, name, role, workspaceID, deploymentID, operation string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func UpsertWorkspaceTokenDeploymentRole(id, name, role, workspaceID, deploymentID, operation string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
@@ -580,10 +580,10 @@ func UpsertWorkspaceTokenDeploymentRole(id, name, role, workspaceID, deploymentI
 	var token astrov1.ApiToken
 	if operation == "create" {
 		wsTypes := []workspaceService.TokenType{workspaceService.TokenTypeWORKSPACE}
-		token, err = workspaceService.GetTokenFromInputOrUser(id, name, workspaceID, ctx.Organization, &wsTypes, client, iamClient)
+		token, err = workspaceService.GetTokenFromInputOrUser(id, name, workspaceID, ctx.Organization, &wsTypes, client)
 	} else {
 		depTypes := []DeploymentTokenType{DeploymentTokenTypeWORKSPACE}
-		token, err = GetDeploymentTokenFromInputOrUser(id, name, deploymentID, ctx.Organization, &depTypes, client, iamClient)
+		token, err = GetDeploymentTokenFromInputOrUser(id, name, deploymentID, ctx.Organization, &depTypes, client)
 	}
 	if err != nil {
 		return err
@@ -605,17 +605,17 @@ func UpsertWorkspaceTokenDeploymentRole(id, name, role, workspaceID, deploymentI
 }
 
 // UpsertOrgTokenDeploymentRole adds/updates a deployment-scope role on an Organization token.
-func UpsertOrgTokenDeploymentRole(id, name, role, deploymentID, operation string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func UpsertOrgTokenDeploymentRole(id, name, role, deploymentID, operation string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
 	}
 	var token astrov1.ApiToken
 	if operation == "create" {
-		token, err = organization.GetTokenFromInputOrUser(id, name, ctx.Organization, client, iamClient)
+		token, err = organization.GetTokenFromInputOrUser(id, name, ctx.Organization, client)
 	} else {
 		depTypes := []DeploymentTokenType{DeploymentTokenTypeORGANIZATION}
-		token, err = GetDeploymentTokenFromInputOrUser(id, name, deploymentID, ctx.Organization, &depTypes, client, iamClient)
+		token, err = GetDeploymentTokenFromInputOrUser(id, name, deploymentID, ctx.Organization, &depTypes, client)
 	}
 	if err != nil {
 		return err

@@ -252,11 +252,11 @@ func switchToLastUsedWorkspace(c *config.Context, workspaces []astrov1.Workspace
 }
 
 // check client status after a successfully login
-func CheckUserSession(c *config.Context, coreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+func CheckUserSession(c *config.Context, astroV1Client astrov1.CoreClient, out io.Writer) error {
 	// fetch self user based on token
 	// we set CreateIfNotExist to true so we always create astro user when a successfully login
 	createIfNotExist := true
-	selfResp, err := coreClient.GetSelfUserWithResponse(http_context.Background(), &astrov1.GetSelfUserParams{
+	selfResp, err := astroV1Client.GetSelfUserWithResponse(http_context.Background(), &astrov1.GetSelfUserParams{
 		CreateIfNotExist: &createIfNotExist,
 	})
 	if err != nil {
@@ -269,7 +269,7 @@ func CheckUserSession(c *config.Context, coreClient, platformCoreClient astrov1.
 	activeOrgID := c.Organization
 	// fetch all orgs that the user can access
 	organizationListParams := &astrov1.ListOrganizationsParams{}
-	orgsResp, err := platformCoreClient.ListOrganizationsWithResponse(http_context.Background(), organizationListParams)
+	orgsResp, err := astroV1Client.ListOrganizationsWithResponse(http_context.Background(), organizationListParams)
 	if err != nil {
 		return err
 	}
@@ -299,7 +299,7 @@ func CheckUserSession(c *config.Context, coreClient, platformCoreClient astrov1.
 	if err != nil {
 		return err
 	}
-	workspaces, err := workspace.GetWorkspaces(coreClient)
+	workspaces, err := workspace.GetWorkspaces(astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -325,7 +325,7 @@ func CheckUserSession(c *config.Context, coreClient, platformCoreClient astrov1.
 		if !isSwitched {
 			// show switch menu with available workspace IDs
 			fmt.Println("\n" + cliChooseWorkspace)
-			err := workspace.Switch("", coreClient, out)
+			err := workspace.Switch("", astroV1Client, out)
 			if err != nil {
 				fmt.Print(cliSetWorkspaceExample)
 			}
@@ -337,7 +337,7 @@ func CheckUserSession(c *config.Context, coreClient, platformCoreClient astrov1.
 }
 
 // Login handles authentication to astronomer api and registry
-func Login(domain, token string, coreClient, platformCoreClient astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
+func Login(domain, token string, astroV1Client astrov1.CoreClient, out io.Writer, shouldDisplayLoginLink bool) error {
 	var res Result
 	domain = domainutil.FormatDomain(domain)
 	authConfig, err := FetchDomainAuthConfig(domain)
@@ -391,7 +391,7 @@ func Login(domain, token string, coreClient, platformCoreClient astrov1.CoreClie
 
 	fmt.Printf("Logging in as %s\n", ansi.Green(res.UserEmail))
 
-	err = CheckUserSession(&c, coreClient, platformCoreClient, out)
+	err = CheckUserSession(&c, astroV1Client, out)
 	if err != nil {
 		return err
 	}

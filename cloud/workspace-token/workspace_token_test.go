@@ -357,9 +357,8 @@ func (s *Suite) TestUpdateToken() {
 		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil)
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenRolesResponseOK, nil)
 
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
-		err := UpdateToken("token1", "", "", "", "", "", out, mockClient, mockIamClient)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		err := UpdateToken("token1", "", "", "", "", "", out, mockClient)
 		s.NoError(err)
 	})
 
@@ -371,8 +370,7 @@ func (s *Suite) TestUpdateToken() {
 		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil)
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenRolesResponseOK, nil)
 
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -384,7 +382,7 @@ func (s *Suite) TestUpdateToken() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpdateToken("", "", "", "", "", "", out, mockClient, mockIamClient)
+		err = UpdateToken("", "", "", "", "", "", out, mockClient)
 		s.NoError(err)
 	})
 
@@ -396,8 +394,7 @@ func (s *Suite) TestUpdateToken() {
 		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil)
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenRolesResponseOK, nil)
 
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -409,7 +406,7 @@ func (s *Suite) TestUpdateToken() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpdateToken("", "Token 1", "", "", "", "", out, mockClient, mockIamClient)
+		err = UpdateToken("", "Token 1", "", "", "", "", out, mockClient)
 		s.NoError(err)
 	})
 
@@ -420,9 +417,8 @@ func (s *Suite) TestUpdateToken() {
 		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil)
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenRolesResponseOK, nil)
 
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
-		err := UpdateToken("token1", "", "", "", "", "", out, mockClient, mockIamClient)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		err := UpdateToken("token1", "", "", "", "", "", out, mockClient)
 		s.NoError(err)
 	})
 
@@ -431,8 +427,7 @@ func (s *Suite) TestUpdateToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseError, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := UpdateToken("", "", "", "", "", "", out, mockClient, mockIamClient)
+		err := UpdateToken("", "", "", "", "", "", out, mockClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
 
@@ -441,8 +436,7 @@ func (s *Suite) TestUpdateToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseError, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := UpdateToken("", "invalid name", "", "", "", "", out, mockClient, mockIamClient)
+		err := UpdateToken("", "invalid name", "", "", "", "", out, mockClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
 
@@ -450,9 +444,8 @@ func (s *Suite) TestUpdateToken() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil)
-		err := UpdateToken("tokenId", "", "", "", "", "", out, mockClient, mockIamClient)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil)
+		err := UpdateToken("tokenId", "", "", "", "", "", out, mockClient)
 		s.ErrorContains(err, "failed to get token")
 	})
 
@@ -461,10 +454,9 @@ func (s *Suite) TestUpdateToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseError, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := UpdateToken("token3", "", "", "", "", "", out, mockClient, mockIamClient)
+		err := UpdateToken("token3", "", "", "", "", "", out, mockClient)
 		s.Equal("failed to update workspace token", err.Error())
 	})
 
@@ -472,8 +464,7 @@ func (s *Suite) TestUpdateToken() {
 		testUtil.InitTestConfig(testUtil.Initial)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := UpdateToken("token1", "", "", "", "", "", out, mockClient, mockIamClient)
+		err := UpdateToken("token1", "", "", "", "", "", out, mockClient)
 		s.Error(err)
 	})
 
@@ -482,10 +473,9 @@ func (s *Suite) TestUpdateToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := UpdateToken("token1", "", "", "", "Invalid Role", "", out, mockClient, mockIamClient)
+		err := UpdateToken("token1", "", "", "", "Invalid Role", "", out, mockClient)
 		s.Equal(user.ErrInvalidWorkspaceRole.Error(), err.Error())
 	})
 
@@ -496,10 +486,9 @@ func (s *Suite) TestUpdateToken() {
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil)
 		mockClient.On("UpdateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenResponseOK, nil)
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateWorkspaceAPITokenRolesResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := UpdateToken("", apiToken1.Name, "", "", "WORKSPACE_MEMBER", "", out, mockClient, mockIamClient)
+		err := UpdateToken("", apiToken1.Name, "", "", "WORKSPACE_MEMBER", "", out, mockClient)
 		s.NoError(err)
 	})
 }
@@ -510,10 +499,9 @@ func (s *Suite) TestRotateToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&RotateWorkspaceAPITokenResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := RotateToken("token1", "", "", false, true, out, mockClient, mockIamClient)
+		err := RotateToken("token1", "", "", false, true, out, mockClient)
 		s.NoError(err)
 	})
 
@@ -523,10 +511,9 @@ func (s *Suite) TestRotateToken() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil)
 		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&RotateWorkspaceAPITokenResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := RotateToken("", apiToken1.Name, "", false, true, out, mockClient, mockIamClient)
+		err := RotateToken("", apiToken1.Name, "", false, true, out, mockClient)
 		s.NoError(err)
 	})
 
@@ -536,10 +523,9 @@ func (s *Suite) TestRotateToken() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil)
 		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&RotateWorkspaceAPITokenResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := RotateToken("", apiToken1.Name, "", true, false, out, mockClient, mockIamClient)
+		err := RotateToken("", apiToken1.Name, "", true, false, out, mockClient)
 		s.NoError(err)
 	})
 
@@ -547,8 +533,7 @@ func (s *Suite) TestRotateToken() {
 		testUtil.InitTestConfig(testUtil.Initial)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := RotateToken("token1", "", "", false, false, out, mockClient, mockIamClient)
+		err := RotateToken("token1", "", "", false, false, out, mockClient)
 		s.Error(err)
 	})
 
@@ -557,8 +542,7 @@ func (s *Suite) TestRotateToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseError, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := RotateToken("", "", "", false, false, out, mockClient, mockIamClient)
+		err := RotateToken("", "", "", false, false, out, mockClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
 
@@ -567,8 +551,7 @@ func (s *Suite) TestRotateToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := RotateToken("", "invalid name", "", false, false, out, mockClient, mockIamClient)
+		err := RotateToken("", "invalid name", "", false, false, out, mockClient)
 		s.Equal(ErrWorkspaceTokenNotFound, err)
 	})
 
@@ -576,9 +559,8 @@ func (s *Suite) TestRotateToken() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil)
-		err := RotateToken("token1", "", "", false, false, out, mockClient, mockIamClient)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil)
+		err := RotateToken("token1", "", "", false, false, out, mockClient)
 		s.ErrorContains(err, "failed to get token")
 	})
 
@@ -588,10 +570,9 @@ func (s *Suite) TestRotateToken() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil)
 		mockClient.On("RotateApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&RotateWorkspaceAPITokenResponseError, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := RotateToken("", apiToken1.Name, "", false, true, out, mockClient, mockIamClient)
+		err := RotateToken("", apiToken1.Name, "", false, true, out, mockClient)
 		s.Equal("failed to update workspace token", err.Error())
 	})
 }
@@ -603,10 +584,9 @@ func (s *Suite) TestDeleteToken() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Twice()
 		mockClient.On("DeleteApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceAPITokenResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := DeleteToken("", apiToken1.Name, "", false, out, mockClient, mockIamClient)
+		err := DeleteToken("", apiToken1.Name, "", false, out, mockClient)
 		s.NoError(err)
 	})
 
@@ -615,10 +595,9 @@ func (s *Suite) TestDeleteToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("DeleteApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceAPITokenResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := DeleteToken("token1", "", "", false, out, mockClient, mockIamClient)
+		err := DeleteToken("token1", "", "", false, out, mockClient)
 		s.NoError(err)
 	})
 
@@ -628,10 +607,9 @@ func (s *Suite) TestDeleteToken() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Twice()
 		mockClient.On("DeleteApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceAPITokenResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := DeleteToken("", apiToken1.Name, "", false, out, mockClient, mockIamClient)
+		err := DeleteToken("", apiToken1.Name, "", false, out, mockClient)
 		s.NoError(err)
 	})
 
@@ -639,8 +617,7 @@ func (s *Suite) TestDeleteToken() {
 		testUtil.InitTestConfig(testUtil.Initial)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := DeleteToken("token1", "", "", false, out, mockClient, mockIamClient)
+		err := DeleteToken("token1", "", "", false, out, mockClient)
 		s.Error(err)
 	})
 
@@ -648,10 +625,9 @@ func (s *Suite) TestDeleteToken() {
 		testUtil.InitTestConfig(testUtil.LocalPlatform)
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil)
 
-		err := DeleteToken("token1", "", "", false, out, mockClient, mockIamClient)
+		err := DeleteToken("token1", "", "", false, out, mockClient)
 		s.ErrorContains(err, "failed to get token")
 	})
 
@@ -660,8 +636,7 @@ func (s *Suite) TestDeleteToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseError, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := DeleteToken("", apiToken1.Name, "", false, out, mockClient, mockIamClient)
+		err := DeleteToken("", apiToken1.Name, "", false, out, mockClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
 
@@ -670,8 +645,7 @@ func (s *Suite) TestDeleteToken() {
 		out := new(bytes.Buffer)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		err := DeleteToken("", "invalid name", "", false, out, mockClient, mockIamClient)
+		err := DeleteToken("", "invalid name", "", false, out, mockClient)
 		s.Equal(ErrWorkspaceTokenNotFound, err)
 	})
 
@@ -681,10 +655,9 @@ func (s *Suite) TestDeleteToken() {
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil)
 		mockClient.On("DeleteApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&DeleteWorkspaceAPITokenResponseError, nil)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKWorkspaceToken, nil)
 
-		err := DeleteToken("", apiToken1.Name, "", true, out, mockClient, mockIamClient)
+		err := DeleteToken("", apiToken1.Name, "", true, out, mockClient)
 		s.Equal("failed to update workspace token", err.Error())
 	})
 }
@@ -747,11 +720,10 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 	s.Run("happy path Create", func() {
 		expectedOutMessage := "Astro Organization API token token1 was successfully added/updated to the Workspace\n"
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -763,14 +735,13 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "create", out, mockClient, mockIamClient)
+		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "create", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
 	})
 
 	s.Run("error on ListApiTokensWithResponse (create)", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseError, nil).Once()
 		// mock os.Stdin
@@ -784,18 +755,17 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "create", out, mockClient, mockIamClient)
+		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "create", out, mockClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
 
 	s.Run("happy path Update", func() {
 		expectedOutMessage := "Astro Organization API token token1 was successfully added/updated to the Workspace\n"
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin (only 1 ORG-scoped token after filter)
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -807,14 +777,13 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "update", out, mockClient, mockIamClient)
+		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "update", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
 	})
 
 	s.Run("error on ListApiTokensWithResponse (update)", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseError, nil).Once()
 		// mock os.Stdin
@@ -828,16 +797,15 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "update", out, mockClient, mockIamClient)
+		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "update", out, mockClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
 
 	s.Run("error on GetApiTokenWithResponse", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -849,17 +817,16 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "create", out, mockClient, mockIamClient)
+		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "create", out, mockClient)
 		s.ErrorContains(err, "failed to get token")
 	})
 
 	s.Run("error on UpdateApiTokenRolesWithResponse", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListOrganizationAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseError, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -871,17 +838,16 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "create", out, mockClient, mockIamClient)
+		err = UpsertOrgTokenWorkspaceRole("", "", "", "", "create", out, mockClient)
 		s.ErrorContains(err, "failed to update token")
 	})
 
 	s.Run("happy path with token id passed in", func() {
 		expectedOutMessage := "Astro Organization API token token1 was successfully added/updated to the Workspace\n"
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -893,16 +859,15 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpsertOrgTokenWorkspaceRole("token-id", "", "", "", "create", out, mockClient, mockIamClient)
+		err = UpsertOrgTokenWorkspaceRole("token-id", "", "", "", "create", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
 	})
 
 	s.Run("error on GetApiTokenWithResponse with token id passed in", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -914,7 +879,7 @@ func (s *Suite) TestUpsertOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = UpsertOrgTokenWorkspaceRole("token-id", "", "", "", "create", out, mockClient, mockIamClient)
+		err = UpsertOrgTokenWorkspaceRole("token-id", "", "", "", "create", out, mockClient)
 		s.ErrorContains(err, "failed to get token")
 	})
 
@@ -928,11 +893,10 @@ func (s *Suite) TestRemoveOrgTokenWorkspaceRole() {
 	s.Run("happy path", func() {
 		expectedOutMessage := "Astro Organization API token token1 was successfully removed from the Workspace\n"
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin (only 1 ORG-scoped token after filter)
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -944,14 +908,13 @@ func (s *Suite) TestRemoveOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = RemoveOrgTokenWorkspaceRole("", "", "", out, mockClient, mockIamClient)
+		err = RemoveOrgTokenWorkspaceRole("", "", "", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
 	})
 
 	s.Run("error on ListApiTokensWithResponse", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseError, nil).Once()
 		// mock os.Stdin
@@ -965,16 +928,15 @@ func (s *Suite) TestRemoveOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = RemoveOrgTokenWorkspaceRole("", "", "", out, mockClient, mockIamClient)
+		err = RemoveOrgTokenWorkspaceRole("", "", "", out, mockClient)
 		s.ErrorContains(err, "failed to list tokens")
 	})
 
 	s.Run("error on GetApiTokenWithResponse", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
 		// mock os.Stdin (only 1 ORG-scoped token after filter)
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -986,17 +948,16 @@ func (s *Suite) TestRemoveOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = RemoveOrgTokenWorkspaceRole("", "", "", out, mockClient, mockIamClient)
+		err = RemoveOrgTokenWorkspaceRole("", "", "", out, mockClient)
 		s.ErrorContains(err, "failed to get token")
 	})
 
 	s.Run("error on UpdateApiTokenRolesWithResponse", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("ListApiTokensWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspaceAPITokensResponseOK, nil).Once()
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseError, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin (only 1 ORG-scoped token after filter)
 		expectedInput := []byte("1")
 		r, w, err := os.Pipe()
@@ -1008,17 +969,16 @@ func (s *Suite) TestRemoveOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = RemoveOrgTokenWorkspaceRole("", "", "", out, mockClient, mockIamClient)
+		err = RemoveOrgTokenWorkspaceRole("", "", "", out, mockClient)
 		s.ErrorContains(err, "failed to update token")
 	})
 
 	s.Run("happy path with token id passed in", func() {
 		expectedOutMessage := "Astro Organization API token token1 was successfully removed from the Workspace\n"
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient.On("UpdateApiTokenRolesWithResponse", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&UpdateOrganizationAPITokenResponseOK, nil).Once()
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseOKOrganizationToken, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -1030,16 +990,15 @@ func (s *Suite) TestRemoveOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = RemoveOrgTokenWorkspaceRole("token-id", "", "", out, mockClient, mockIamClient)
+		err = RemoveOrgTokenWorkspaceRole("token-id", "", "", out, mockClient)
 		s.NoError(err)
 		s.Equal(expectedOutMessage, out.String())
 	})
 
 	s.Run("error on GetApiTokenWithResponse with token id passed in", func() {
 		out := new(bytes.Buffer)
-		mockIamClient := new(astrov1_mocks.ClientWithResponsesInterface)
 		mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
-		mockIamClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
+		mockClient.On("GetApiTokenWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&GetAPITokensResponseError, nil).Once()
 		// mock os.Stdin
 		expectedInput := []byte("2")
 		r, w, err := os.Pipe()
@@ -1051,7 +1010,7 @@ func (s *Suite) TestRemoveOrgTokenWorkspaceRole() {
 		// Restore stdin right after the test.
 		defer func() { os.Stdin = stdin }()
 		os.Stdin = r
-		err = RemoveOrgTokenWorkspaceRole("token-id", "", "", out, mockClient, mockIamClient)
+		err = RemoveOrgTokenWorkspaceRole("token-id", "", "", out, mockClient)
 		s.ErrorContains(err, "failed to get token")
 	})
 }

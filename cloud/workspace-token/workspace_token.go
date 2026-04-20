@@ -193,7 +193,7 @@ func CreateToken(name, description, role, workspaceID string, expiration int, cl
 }
 
 // UpdateToken updates a Workspace-scoped API token's name/description and optionally its workspace role.
-func UpdateToken(id, name, newName, description, role, workspaceID string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func UpdateToken(id, name, newName, description, role, workspaceID string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
@@ -206,7 +206,7 @@ func UpdateToken(id, name, newName, description, role, workspaceID string, out i
 
 	tokenTypes := []TokenType{TokenTypeWORKSPACE}
 
-	token, err := GetTokenFromInputOrUser(id, name, workspaceID, organizationID, &tokenTypes, client, iamClient)
+	token, err := GetTokenFromInputOrUser(id, name, workspaceID, organizationID, &tokenTypes, client)
 	if err != nil {
 		return err
 	}
@@ -263,7 +263,7 @@ func UpdateToken(id, name, newName, description, role, workspaceID string, out i
 }
 
 // RotateToken rotates the secret for a Workspace-scoped token.
-func RotateToken(id, name, workspaceID string, cleanOutput, force bool, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func RotateToken(id, name, workspaceID string, cleanOutput, force bool, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
@@ -274,7 +274,7 @@ func RotateToken(id, name, workspaceID string, cleanOutput, force bool, out io.W
 	organizationID := ctx.Organization
 	tokenTypes := []TokenType{TokenTypeWORKSPACE}
 
-	token, err := GetTokenFromInputOrUser(id, name, workspaceID, organizationID, &tokenTypes, client, iamClient)
+	token, err := GetTokenFromInputOrUser(id, name, workspaceID, organizationID, &tokenTypes, client)
 	if err != nil {
 		return err
 	}
@@ -314,7 +314,7 @@ func RotateToken(id, name, workspaceID string, cleanOutput, force bool, out io.W
 
 // DeleteToken deletes a Workspace-scoped token, or (for an Organization token referenced via
 // a workspace role) removes the workspace role to "detach" it from the workspace.
-func DeleteToken(id, name, workspaceID string, force bool, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func DeleteToken(id, name, workspaceID string, force bool, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
@@ -323,7 +323,7 @@ func DeleteToken(id, name, workspaceID string, force bool, out io.Writer, client
 		workspaceID = ctx.Workspace
 	}
 	organizationID := ctx.Organization
-	token, err := GetTokenFromInputOrUser(id, name, workspaceID, organizationID, nil, client, iamClient)
+	token, err := GetTokenFromInputOrUser(id, name, workspaceID, organizationID, nil, client)
 	if err != nil {
 		return err
 	}
@@ -528,7 +528,7 @@ func getTokenByID(id, orgID string, client astrov1.CoreClient) (token astrov1.Ap
 	return *resp.JSON200, nil
 }
 
-func GetTokenFromInputOrUser(id, name, workspaceID, organizationID string, tokenTypes *[]TokenType, client, iamClient astrov1.CoreClient) (token astrov1.ApiToken, err error) {
+func GetTokenFromInputOrUser(id, name, workspaceID, organizationID string, tokenTypes *[]TokenType, client astrov1.CoreClient) (token astrov1.ApiToken, err error) {
 	if id == "" {
 		tokens, err := getWorkspaceTokens(workspaceID, tokenTypes, client)
 		if err != nil {
@@ -538,12 +538,12 @@ func GetTokenFromInputOrUser(id, name, workspaceID, organizationID string, token
 		if err != nil {
 			return token, err
 		}
-		token, err = getTokenByID(tokenFromList.Id, organizationID, iamClient)
+		token, err = getTokenByID(tokenFromList.Id, organizationID, client)
 		if err != nil {
 			return token, err
 		}
 	} else {
-		token, err = getTokenByID(id, organizationID, iamClient)
+		token, err = getTokenByID(id, organizationID, client)
 		if err != nil {
 			return token, err
 		}
@@ -561,7 +561,7 @@ func GetTokenFromInputOrUser(id, name, workspaceID, organizationID string, token
 }
 
 // RemoveOrgTokenWorkspaceRole removes the workspace-scope role from an Organization token.
-func RemoveOrgTokenWorkspaceRole(id, name, workspaceID string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func RemoveOrgTokenWorkspaceRole(id, name, workspaceID string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
@@ -571,7 +571,7 @@ func RemoveOrgTokenWorkspaceRole(id, name, workspaceID string, out io.Writer, cl
 	}
 	organizationID := ctx.Organization
 	tokenTypes := []TokenType{TokenTypeORGANIZATION}
-	token, err := GetTokenFromInputOrUser(id, name, workspaceID, organizationID, &tokenTypes, client, iamClient)
+	token, err := GetTokenFromInputOrUser(id, name, workspaceID, organizationID, &tokenTypes, client)
 	if err != nil {
 		return err
 	}
@@ -590,7 +590,7 @@ func RemoveOrgTokenWorkspaceRole(id, name, workspaceID string, out io.Writer, cl
 // UpsertOrgTokenWorkspaceRole adds or updates a workspace-scope role on an Organization token.
 // operation=="create" looks up the token via the Organization token catalog; otherwise via the
 // workspace token catalog restricted to ORGANIZATION-scoped tokens.
-func UpsertOrgTokenWorkspaceRole(id, name, role, workspaceID, operation string, out io.Writer, client, iamClient astrov1.CoreClient) error {
+func UpsertOrgTokenWorkspaceRole(id, name, role, workspaceID, operation string, out io.Writer, client astrov1.CoreClient) error {
 	ctx, err := context.GetCurrentContext()
 	if err != nil {
 		return err
@@ -600,13 +600,13 @@ func UpsertOrgTokenWorkspaceRole(id, name, role, workspaceID, operation string, 
 	}
 	var token astrov1.ApiToken
 	if operation == "create" {
-		token, err = organization.GetTokenFromInputOrUser(id, name, ctx.Organization, client, iamClient)
+		token, err = organization.GetTokenFromInputOrUser(id, name, ctx.Organization, client)
 		if err != nil {
 			return err
 		}
 	} else {
 		tokenTypes := []TokenType{TokenTypeORGANIZATION}
-		token, err = GetTokenFromInputOrUser(id, name, workspaceID, ctx.Organization, &tokenTypes, client, iamClient)
+		token, err = GetTokenFromInputOrUser(id, name, workspaceID, ctx.Organization, &tokenTypes, client)
 		if err != nil {
 			return err
 		}

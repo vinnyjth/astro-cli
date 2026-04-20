@@ -20,34 +20,26 @@ import (
 
 type DbtSuite struct {
 	suite.Suite
-	mockPlatformCoreClient *astrov1_mocks.ClientWithResponsesInterface
-	mockCoreClient         *astrov1_mocks.ClientWithResponsesInterface
-	origPlatformCoreClient astrov1.CoreClient
-	origCoreClient         astrov1.CoreClient
-	origDeployBundle       func(deployInput *cloud.DeployBundleInput) error
-	origDeleteBundle       func(deleteInput *cloud.DeleteBundleInput) error
+	mockV1Client     *astrov1_mocks.ClientWithResponsesInterface
+	origV1Client     astrov1.CoreClient
+	origDeployBundle func(deployInput *cloud.DeployBundleInput) error
+	origDeleteBundle func(deleteInput *cloud.DeleteBundleInput) error
 }
 
 func (s *DbtSuite) SetupTest() {
 	testUtil.InitTestConfig(testUtil.LocalPlatform)
 
 	// the package depends on global variables so we need to manage overriding those
-	s.origPlatformCoreClient = platformCoreClient
-	s.origCoreClient = astroCoreClient
+	s.origV1Client = astroV1Client
 	s.origDeployBundle = DeployBundle
 	s.origDeleteBundle = DeleteBundle
-	s.mockPlatformCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
-	s.mockCoreClient = new(astrov1_mocks.ClientWithResponsesInterface)
-	platformCoreClient = s.mockPlatformCoreClient
-	astroCoreClient = s.mockCoreClient
+	s.mockV1Client = new(astrov1_mocks.ClientWithResponsesInterface)
+	astroV1Client = s.mockV1Client
 }
 
 func (s *DbtSuite) TearDownTest() {
-	s.mockPlatformCoreClient.AssertExpectations(s.T())
-	s.mockCoreClient.AssertExpectations(s.T())
-
-	platformCoreClient = s.origPlatformCoreClient
-	astroCoreClient = s.origCoreClient
+	s.mockV1Client.AssertExpectations(s.T())
+	astroV1Client = s.origV1Client
 	DeployBundle = s.origDeployBundle
 	DeleteBundle = s.origDeleteBundle
 }
@@ -236,7 +228,7 @@ func (s *DbtSuite) createDbtProjectFile(path string) {
 }
 
 func (s *DbtSuite) mockListTestDeployments() {
-	s.mockPlatformCoreClient.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astrov1.ListDeploymentsResponse{
+	s.mockV1Client.On("ListDeploymentsWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astrov1.ListDeploymentsResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: http.StatusOK,
 		},
@@ -251,7 +243,7 @@ func (s *DbtSuite) mockListTestDeployments() {
 }
 
 func (s *DbtSuite) mockGetTestDeployment() {
-	s.mockPlatformCoreClient.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astrov1.GetDeploymentResponse{
+	s.mockV1Client.On("GetDeploymentWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&astrov1.GetDeploymentResponse{
 		HTTPResponse: &http.Response{
 			StatusCode: http.StatusOK,
 		},

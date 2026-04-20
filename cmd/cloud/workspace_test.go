@@ -67,7 +67,7 @@ func TestWorkspaceList(t *testing.T) {
 
 	mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-	astroCoreClient = mockClient
+	astroV1Client = mockClient
 
 	cmdArgs := []string{"list"}
 	resp, err := execWorkspaceCmd(cmdArgs...)
@@ -82,7 +82,7 @@ func TestWorkspaceListJSON(t *testing.T) {
 
 	mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-	astroCoreClient = mockClient
+	astroV1Client = mockClient
 
 	cmdArgs := []string{"list", "--json"}
 	resp, err := execWorkspaceCmd(cmdArgs...)
@@ -101,7 +101,7 @@ func TestWorkspaceSwitch(t *testing.T) {
 
 	mockClient := new(astrov1_mocks.ClientWithResponsesInterface)
 	mockClient.On("ListWorkspacesWithResponse", mock.Anything, mock.Anything, mock.Anything).Return(&ListWorkspacesResponseOK, nil).Once()
-	astroCoreClient = mockClient
+	astroV1Client = mockClient
 
 	// mock os.Stdin
 	input := []byte("1")

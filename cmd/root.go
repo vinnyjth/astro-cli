@@ -39,10 +39,7 @@ func NewRootCmd() *cobra.Command {
 	houstonClient = houston.NewClient(httpClient)
 
 	airflowClient := airflowclient.NewAirflowClient(httputil.NewHTTPClient())
-	v1Client := astrov1.NewV1Client(httputil.NewHTTPClient())
-	astroCoreClient := v1Client
-	astroCoreIamClient := v1Client
-	platformCoreClient := v1Client
+	astroV1Client := astrov1.NewV1Client(httputil.NewHTTPClient())
 	v1Alpha1Client := astrov1alpha1.NewV1Alpha1Client(httputil.NewHTTPClient())
 
 	ctx := cloudPlatform
@@ -75,18 +72,18 @@ Welcome to the Astro CLI, the modern command line interface for data orchestrati
 			}
 			return utils.ChainRunEs(
 				SetupLogging,
-				CreateRootPersistentPreRunE(astroCoreClient, platformCoreClient),
+				CreateRootPersistentPreRunE(astroV1Client),
 				telemetry.CreateTrackingHook(),
 			)(cmd, args)
 		},
 	}
 
 	rootCmd.AddCommand(
-		newLoginCommand(astroCoreClient, platformCoreClient, os.Stdout),
+		newLoginCommand(astroV1Client, os.Stdout),
 		newLogoutCommand(os.Stdout),
-		newAuthRootCmd(astroCoreClient, platformCoreClient, os.Stdout),
+		newAuthRootCmd(astroV1Client, os.Stdout),
 		newVersionCommand(),
-		newDevRootCmd(platformCoreClient, astroCoreClient),
+		newDevRootCmd(astroV1Client),
 		newContextCmd(os.Stdout),
 		newConfigRootCmd(os.Stdout),
 		newRunCommand(),
@@ -97,7 +94,7 @@ Welcome to the Astro CLI, the modern command line interface for data orchestrati
 
 	if context.IsCloudContext() { // Include all the commands to be exposed for cloud users
 		rootCmd.AddCommand(
-			cloudCmd.AddCmds(platformCoreClient, astroCoreClient, airflowClient, astroCoreIamClient, v1Alpha1Client, os.Stdout)...,
+			cloudCmd.AddCmds(astroV1Client, airflowClient, v1Alpha1Client, os.Stdout)...,
 		)
 	} else { // Include all the commands to be exposed for software users
 		rootCmd.AddCommand(

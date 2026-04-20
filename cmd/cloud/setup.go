@@ -63,7 +63,7 @@ type CustomClaims struct {
 }
 
 //nolint:gocognit
-func Setup(cmd *cobra.Command, platformCoreClient, coreClient astrov1.CoreClient) error {
+func Setup(cmd *cobra.Command, astroV1Client astrov1.CoreClient) error {
 	// If the user is trying to login or logout no need to go through auth setup.
 	if cmd.CalledAs() == "login" || cmd.CalledAs() == "logout" {
 		return nil
@@ -107,7 +107,7 @@ func Setup(cmd *cobra.Command, platformCoreClient, coreClient astrov1.CoreClient
 	}
 
 	// Check for APITokens before API keys or refresh tokens
-	apiToken, err := checkAPIToken(isDeploymentFile, platformCoreClient)
+	apiToken, err := checkAPIToken(isDeploymentFile, astroV1Client)
 	if err != nil {
 		return err
 	}
@@ -116,14 +116,14 @@ func Setup(cmd *cobra.Command, platformCoreClient, coreClient astrov1.CoreClient
 	}
 
 	// run auth setup for any command that requires auth
-	apiKey, err := checkAPIKeys(platformCoreClient, isDeploymentFile)
+	apiKey, err := checkAPIKeys(astroV1Client, isDeploymentFile)
 	if err != nil {
 		return err
 	}
 	if apiKey {
 		return nil
 	}
-	err = checkToken(coreClient, platformCoreClient, os.Stdout)
+	err = checkToken(astroV1Client, os.Stdout)
 	if err != nil {
 		return err
 	}
@@ -131,7 +131,7 @@ func Setup(cmd *cobra.Command, platformCoreClient, coreClient astrov1.CoreClient
 	return nil
 }
 
-func checkToken(coreClient, platformCoreClient astrov1.CoreClient, out io.Writer) error {
+func checkToken(astroV1Client astrov1.CoreClient, out io.Writer) error {
 	c, err := context.GetCurrentContext() // get current context
 	if err != nil {
 		return err
@@ -140,7 +140,7 @@ func checkToken(coreClient, platformCoreClient astrov1.CoreClient, out io.Writer
 	// check if user is logged in
 	if c.Token == "Bearer " || c.Token == "" || c.Domain == "" {
 		// guide the user through the login process if not logged in
-		err := authLogin(c.Domain, "", coreClient, platformCoreClient, out, false)
+		err := authLogin(c.Domain, "", astroV1Client, out, false)
 		if err != nil {
 			return err
 		}
@@ -154,7 +154,7 @@ func checkToken(coreClient, platformCoreClient astrov1.CoreClient, out io.Writer
 		res, err := refresh(c.RefreshToken, authConfig)
 		if err != nil {
 			// guide the user through the login process if refresh doesn't work
-			err := authLogin(c.Domain, "", coreClient, platformCoreClient, out, false)
+			err := authLogin(c.Domain, "", astroV1Client, out, false)
 			if err != nil {
 				return err
 			}
@@ -233,7 +233,7 @@ func refresh(refreshToken string, authConfig auth.Config) (TokenResponse, error)
 	return tokenRes, nil
 }
 
-func checkAPIKeys(platformCoreClient astrov1.CoreClient, isDeploymentFile bool) (bool, error) {
+func checkAPIKeys(astroV1Client astrov1.CoreClient, isDeploymentFile bool) (bool, error) {
 	// check os variables
 	astronomerKeyID := os.Getenv("ASTRONOMER_KEY_ID")
 	astronomerKeySecret := os.Getenv("ASTRONOMER_KEY_SECRET")
@@ -323,7 +323,7 @@ func checkAPIKeys(platformCoreClient astrov1.CoreClient, isDeploymentFile bool) 
 	if err != nil {
 		return false, err
 	}
-	orgs, err := organization.ListOrganizations(platformCoreClient)
+	orgs, err := organization.ListOrganizations(astroV1Client)
 	if err != nil {
 		return false, err
 	}
@@ -333,7 +333,7 @@ func checkAPIKeys(platformCoreClient astrov1.CoreClient, isDeploymentFile bool) 
 	orgProduct := fmt.Sprintf("%s", *org.Product) //nolint
 
 	// get workspace ID
-	deployments, err := deployment.CoreGetDeployments("", orgID, platformCoreClient)
+	deployments, err := deployment.CoreGetDeployments("", orgID, astroV1Client)
 	if err != nil {
 		return false, errors.Wrap(err, organization.AstronomerConnectionErrMsg)
 	}
@@ -351,7 +351,7 @@ func checkAPIKeys(platformCoreClient astrov1.CoreClient, isDeploymentFile bool) 
 	return true, nil
 }
 
-func checkAPIToken(isDeploymentFile bool, platformCoreClient astrov1.CoreClient) (bool, error) {
+func checkAPIToken(isDeploymentFile bool, astroV1Client astrov1.CoreClient) (bool, error) {
 	// check os variables
 	astroAPIToken := os.Getenv("ASTRO_API_TOKEN")
 	if astroAPIToken == "" {
@@ -423,7 +423,7 @@ func checkAPIToken(isDeploymentFile bool, platformCoreClient astrov1.CoreClient)
 		}
 	}
 
-	orgs, err := organization.ListOrganizations(platformCoreClient)
+	orgs, err := organization.ListOrganizations(astroV1Client)
 	if err != nil {
 		return false, err
 	}
